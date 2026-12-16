@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>vi</string>
 	<key>CFBundleDisplayName</key>
-	<string>VNSpamShield - Kênh 4</string>
+	<string>Kênh 4</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -35,6 +35,6 @@
 	<key>VNShardIndex</key>
 	<integer>3</integer>
 	<key>VNTotalShards</key>
-	<integer>6</integer>
+	<integer>9</integer>
 </dict>
 </plist>

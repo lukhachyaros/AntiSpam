@@ -26,10 +26,10 @@ DEFAULT_PRESETS_REL = Path("Config/vn_spam_presets.json")
 DEFAULT_CONFIG_REL = Path("Config/default_rules.json")
 PROTECTED_DEFAULT_RULES = (REPO_ROOT / "Config" / "default_rules.json").resolve()
 
-TOTAL_SHARDS = 6
+TOTAL_SHARDS = 9
 MIN_SHARD_CAP = 100_000
 MAX_SHARD_CAP = 2_000_000
-MAX_TOTAL_CAPACITY = TOTAL_SHARDS * MAX_SHARD_CAP  # 12,000,000
+MAX_TOTAL_CAPACITY = TOTAL_SHARDS * MAX_SHARD_CAP  # 18,000,000 (4,140,000 @ 460k default)
 MOBILE_PREFIX_STARTS = ("03", "05", "07", "08", "09")
 
 
@@ -456,7 +456,7 @@ def handle_list(
     elif config_error:
         print(f"Cảnh báo: Không đọc được {config_path} ({config_error}); hiển thị dung lượng chuẩn {format_count(MAX_TOTAL_CAPACITY)}.")
     else:
-        print(f"Dung lượng chuẩn 6 kênh CallKit: {format_count(MAX_TOTAL_CAPACITY)} số.")
+        print(f"Dung lượng mặc định {TOTAL_SHARDS} kênh CallKit: {format_count(TOTAL_SHARDS * 460_000)} số.")
     print("=" * 78)
 
     for cat_id in ordered_cat_ids:

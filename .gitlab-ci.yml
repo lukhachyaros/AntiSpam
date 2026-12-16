@@ -117,7 +117,7 @@ build_ios_ipa:
     - |
       APP_DIR="$CI_PROJECT_DIR/build/Release-iphoneos/VNSpamShield.app"
       test -f "$APP_DIR/default_rules.json"
-      for i in 1 2 3 4 5 6; do
+      for i in 1 2 3 4 5 6 7 8 9; do
         test -f "$APP_DIR/PlugIns/VNSpamShieldExt${i}.appex/default_rules.json"
       done
       rm -rf "$CI_PROJECT_DIR/Payload" "$CI_PROJECT_DIR/VNSpamShield-Unsigned.ipa"

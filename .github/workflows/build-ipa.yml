@@ -175,7 +175,7 @@ jobs:
           test -d "$PLUGINS_DIR" || { echo "Missing $PLUGINS_DIR"; exit 1; }
 
           EXT_COUNT=0
-          for i in 1 2 3 4 5 6; do
+          for i in 1 2 3 4 5 6 7 8 9; do
             EXT_BUNDLE="$PLUGINS_DIR/VNSpamShieldExt${i}.appex"
             test -d "$EXT_BUNDLE" || { echo "Missing extension bundle: $EXT_BUNDLE"; exit 1; }
             test -f "$EXT_BUNDLE/default_rules.json" || { echo "Missing default_rules.json inside $EXT_BUNDLE"; exit 1; }
@@ -184,7 +184,7 @@ jobs:
 
           echo "=== Bundle Verification Summary ==="
           echo "App bundle: $APP_DIR"
-          echo "Verified embedded CallKit extensions: $EXT_COUNT/6"
+          echo "Verified embedded CallKit extensions: $EXT_COUNT/9"
           ls -lh "$APP_DIR/default_rules.json"
           ls -ld "$PLUGINS_DIR"/VNSpamShieldExt*.appex
 
@@ -198,6 +198,125 @@ jobs:
           echo "Packaged IPA:"
           ls -lh "$GITHUB_WORKSPACE/VNSpamShield-Unsigned.ipa"
 
+      - name: Build & package VNSpamShield-6Kenh-Unsigned.ipa (6 channels x 685k backup)
+        run: |
+          SRC6="$GITHUB_WORKSPACE/build-6kenh-src"
+          rm -rf "$SRC6" "$GITHUB_WORKSPACE/stage6" "$GITHUB_WORKSPACE/VNSpamShield-6Kenh-Unsigned.ipa"
+          mkdir -p "$SRC6"
+          cp -R "$GITHUB_WORKSPACE/App" "$SRC6/App"
+          cp -R "$GITHUB_WORKSPACE/CallDirectoryExtension" "$SRC6/CallDirectoryExtension"
+          cp -R "$GITHUB_WORKSPACE/Shared" "$SRC6/Shared"
+          cp -R "$GITHUB_WORKSPACE/Config" "$SRC6/Config"
+          cp -R "$GITHUB_WORKSPACE/Resources" "$SRC6/Resources"
+          mkdir -p "$SRC6/Extensions"
+          for i in 1 2 3 4 5 6; do
+            cp -R "$GITHUB_WORKSPACE/Extensions/Ext${i}" "$SRC6/Extensions/Ext${i}"
+          done
+          cp "$GITHUB_WORKSPACE/project.yml" "$SRC6/project.yml"
+
+          python3 - "$SRC6" <<'PY'
+          import json
+          import plistlib
+          import sys
+          from pathlib import Path
+
+          src6 = Path(sys.argv[1])
+
+          cfg_path = src6 / "Config" / "default_rules.json"
+          cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+          cfg["maxEntriesPerShard"] = 685000
+          cfg_path.write_text(json.dumps(cfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+          plist_paths = [src6 / "App" / "Info.plist"] + [
+              src6 / "Extensions" / f"Ext{i}" / "Info.plist" for i in range(1, 7)
+          ]
+          for plist_path in plist_paths:
+              with plist_path.open("rb") as fh:
+                  plist_data = plistlib.load(fh)
+              plist_data["VNTotalShards"] = 6
+              with plist_path.open("wb") as fh:
+                  plistlib.dump(plist_data, fh, sort_keys=False)
+
+          proj_path = src6 / "project.yml"
+          lines = proj_path.read_text(encoding="utf-8").splitlines()
+          out_lines = []
+          skip_dep = False
+          skip_target = False
+          for line in lines:
+              stripped = line.strip()
+              if stripped in {
+                  "- target: VNSpamShieldExt7",
+                  "- target: VNSpamShieldExt8",
+                  "- target: VNSpamShieldExt9",
+              }:
+                  skip_dep = True
+                  continue
+              if skip_dep:
+                  if line.startswith("        ") and not stripped.startswith("- target:"):
+                      continue
+                  skip_dep = False
+
+              if line in {
+                  "  VNSpamShieldExt7:",
+                  "  VNSpamShieldExt8:",
+                  "  VNSpamShieldExt9:",
+                  "  VNSpamShieldTests:",
+              }:
+                  skip_target = True
+                  continue
+              if skip_target:
+                  if line.startswith("schemes:"):
+                      skip_target = False
+                  else:
+                      continue
+
+              if stripped == "VNSpamShieldTests: [test]" or stripped == "- VNSpamShieldTests":
+                  continue
+              if stripped == "test:":
+                  # Drop test scheme section since VNSpamShieldTests target is omitted in backup IPA
+                  break
+
+              out_lines.append(line)
+
+          proj_path.write_text("\n".join(out_lines) + "\n", encoding="utf-8")
+          PY
+
+          (
+            cd "$SRC6"
+            xcodegen generate --spec project.yml
+            xcodebuild build \
+              -project VNSpamShield.xcodeproj \
+              -scheme VNSpamShield \
+              -sdk iphoneos \
+              -configuration Release \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              CONFIGURATION_BUILD_DIR="$GITHUB_WORKSPACE/build/Release-iphoneos-6kenh"
+          )
+
+          APP6_DIR="$GITHUB_WORKSPACE/build/Release-iphoneos-6kenh/VNSpamShield.app"
+          test -d "$APP6_DIR" || { echo "Missing $APP6_DIR"; exit 1; }
+          test -f "$APP6_DIR/default_rules.json" || { echo "Missing $APP6_DIR/default_rules.json"; exit 1; }
+          for i in 1 2 3 4 5 6; do
+            EXT_BUNDLE="$APP6_DIR/PlugIns/VNSpamShieldExt${i}.appex"
+            test -d "$EXT_BUNDLE" || { echo "Missing extension bundle: $EXT_BUNDLE"; exit 1; }
+            test -f "$EXT_BUNDLE/default_rules.json" || { echo "Missing default_rules.json inside $EXT_BUNDLE"; exit 1; }
+          done
+          for i in 7 8 9; do
+            test ! -e "$APP6_DIR/PlugIns/VNSpamShieldExt${i}.appex" || { echo "Unexpected Ext${i} in 6-channel build"; exit 1; }
+          done
+
+          mkdir -p "$GITHUB_WORKSPACE/stage6/Payload"
+          cp -R "$APP6_DIR" "$GITHUB_WORKSPACE/stage6/Payload/VNSpamShield.app"
+          (
+            cd "$GITHUB_WORKSPACE/stage6"
+            zip -r -y -q "$GITHUB_WORKSPACE/VNSpamShield-6Kenh-Unsigned.ipa" Payload
+          )
+          rm -rf "$GITHUB_WORKSPACE/stage6" "$SRC6"
+          echo "Packaged 6-channel backup IPA:"
+          ls -lh "$GITHUB_WORKSPACE/VNSpamShield-6Kenh-Unsigned.ipa"
+
       - name: Upload VNSpamShield-Unsigned.ipa
         uses: actions/upload-artifact@v4
         with:
@@ -206,17 +325,25 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish VNSpamShield-Unsigned.ipa to GitHub Release
+      - name: Upload VNSpamShield-6Kenh-Unsigned.ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: VNSpamShield-6Kenh-Unsigned
+          path: VNSpamShield-6Kenh-Unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish VNSpamShield IPAs to GitHub Release
         if: ${{ github.event_name != 'pull_request' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="latest-ipa"
           TITLE="VNSpamShield Unsigned IPA (Build #${GITHUB_RUN_NUMBER})"
-          NOTES="Bản build tự động từ commit ${GITHUB_SHA}. Tải trực tiếp VNSpamShield-Unsigned.ipa bên dưới và cài vào iPhone bằng Sideloadly (lưu ý KHÔNG tích xóa App Extensions)."
+          NOTES="Bản build tự động từ commit ${GITHUB_SHA}. Khuyên dùng VNSpamShield-Unsigned.ipa (9 kênh x 460k tối ưu RAM cho iOS 27). Nếu Free Apple ID hết slot App ID tuần này, dùng bản dự phòng VNSpamShield-6Kenh-Unsigned.ipa (6 kênh x 685k)."
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" VNSpamShield-Unsigned.ipa --clobber
+            gh release upload "$TAG" VNSpamShield-Unsigned.ipa VNSpamShield-6Kenh-Unsigned.ipa --clobber
             gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" --latest
           else
-            gh release create "$TAG" VNSpamShield-Unsigned.ipa --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES" --latest
+            gh release create "$TAG" VNSpamShield-Unsigned.ipa VNSpamShield-6Kenh-Unsigned.ipa --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES" --latest
           fi

@@ -15,7 +15,7 @@ struct SettingsView: View {
     @State private var copiedLogsToast: Bool = false
     @State private var copyLogsTask: Task<Void, Never>?
 
-    private static let standardShardLimits: [Int] = [1_000_000, 1_500_000, 2_000_000]
+    private static let standardShardLimits: [Int] = [250_000, 460_000, 685_000, 1_000_000]
 
     private var maxEntriesBinding: Binding<Int> {
         Binding(
@@ -86,7 +86,7 @@ struct SettingsView: View {
             }
         } header: {
             HStack {
-                Text("Trạng thái 6 Kênh CallKit trên iPhone")
+                Text("Trạng thái \(viewModel.totalShards) Kênh CallKit trên iPhone")
                 Spacer()
                 Text("\(viewModel.enabledChannelsCount)/\(viewModel.totalShards) bật")
                     .font(.caption.weight(.semibold))
@@ -170,9 +170,10 @@ struct SettingsView: View {
     private var safeModeSection: some View {
         Section {
             Picker("Giới hạn tối đa mỗi kênh", selection: maxEntriesBinding) {
-                Text("1 triệu / kênh (Tổng 6 triệu)").tag(1_000_000)
-                Text("1,5 triệu / kênh (Tổng 9 triệu)").tag(1_500_000)
-                Text("2 triệu / kênh (Tổng 12 triệu - Mặc định)").tag(2_000_000)
+                Text("250.000 / kênh (Siêu nhẹ RAM)").tag(250_000)
+                Text("460.000 / kênh (Mặc định iOS 27 — đủ 4,1M / 9 kênh)").tag(460_000)
+                Text("685.000 / kênh (Đủ 4,1M / 6 kênh)").tag(685_000)
+                Text("1.000.000 / kênh (Mở rộng)").tag(1_000_000)
 
                 if !Self.standardShardLimits.contains(viewModel.snapshot.maxEntriesPerShard) {
                     Text("Tùy chỉnh (\(formatVNNumber(viewModel.snapshot.maxEntriesPerShard)) / kênh)")
@@ -193,7 +194,7 @@ struct SettingsView: View {
         } header: {
             Text("Giới hạn an toàn mỗi Kênh (Safe Mode)")
         } footer: {
-            Text("Extension CallKit của iOS bị giới hạn RAM nghiêm ngặt (~20–24 MB). Mức 2 triệu/kênh (tổng 12 triệu số) hoạt động mượt trên iPhone 12 Pro Max; giảm xuống 1 hoặc 1,5 triệu nếu muốn dự phòng bộ nhớ cao hơn.")
+            Text("Extension CallKit của iOS bị giới hạn RAM nghiêm ngặt (~15–24 MB). Mức 460.000/kênh (tổng 4.140.000 trên 9 kênh) giữ RAM mỗi kênh < 10 MB; giảm xuống 250.000 nếu muốn nhẹ hơn nữa.")
         }
     }
 
@@ -303,13 +304,13 @@ struct SettingsView: View {
         Section {
             guideRow(
                 number: "1",
-                title: "Bật đủ Kênh 1–6 trên iPhone",
-                detail: "Vào Cài đặt → Ứng dụng → Điện thoại → Chặn cuộc gọi & ID và gạt bật đủ tất cả VNSpamShield - Kênh 1 đến Kênh 6."
+                title: "Bật đủ Kênh 1–\(viewModel.totalShards) trên iPhone",
+                detail: "Vào Cài đặt → Ứng dụng → Điện thoại → Chặn cuộc gọi & ID và gạt bật đủ tất cả Kênh 1 đến Kênh \(viewModel.totalShards) dưới mục VNSpamShield."
             )
             guideRow(
                 number: "2",
                 title: "Cài Sideloadly Free Apple ID không tách Extension",
-                detail: "Trong Sideloadly Advanced Options, tuyệt đối KHÔNG tích \"Remove App Extensions / PlugIns\" để giữ nguyên 6 kênh (tổng 7 App IDs trong giới hạn 10 App IDs/tuần)."
+                detail: "Trong Sideloadly Advanced Options, tuyệt đối KHÔNG tích \"Remove App Extensions / PlugIns\" để giữ nguyên \(viewModel.totalShards) kênh (tổng \(viewModel.totalShards + 1) App IDs trong giới hạn 10 App IDs/tuần)."
             )
             guideRow(
                 number: "3",

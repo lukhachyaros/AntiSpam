@@ -204,7 +204,7 @@ private struct HeroStatusCard: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Text("Dung lượng 6 kênh CallKit")
+                    Text("Dung lượng \(viewModel.totalShards) kênh CallKit")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Spacer()
@@ -248,7 +248,7 @@ private struct HeroStatusCard: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Mở Cài đặt iPhone để bật Kênh chặn")
                                 .font(.subheadline.weight(.semibold))
-                            Text("Điện thoại → Chặn cuộc gọi & ID → bật 6 kênh VNSpamShield")
+                            Text("Điện thoại → Chặn cuộc gọi & ID → bật \(viewModel.totalShards) kênh VNSpamShield")
                                 .font(.caption2)
                                 .opacity(0.92)
                         }
@@ -870,7 +870,7 @@ private struct PresetsSheet: View {
                 } header: {
                     Text("Đầu số tổng đài / telesale phổ biến tại Việt Nam")
                 } footer: {
-                    Text("Lưu ý: Một số đầu số ngắn như 059 có tới 10.000.000 số, gần chạm giới hạn 12.000.000 của 6 kênh.")
+                    Text("Lưu ý: Một số đầu số ngắn như 059 có tới 10.000.000 số, vượt quá giới hạn thông thường của bộ kênh hiện tại.")
                 }
             }
             .listStyle(.insetGrouped)

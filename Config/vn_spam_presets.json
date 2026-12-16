@@ -2,13 +2,13 @@
   "schemaVersion": 1,
   "updatedAt": "2026-12-17T00:00:00Z",
   "country": "VN",
-  "maxTotalCapacity": 12000000,
-  "maxShards": 6,
-  "maxEntriesPerShard": 2000000,
+  "maxTotalCapacity": 4140000,
+  "maxShards": 9,
+  "maxEntriesPerShard": 460000,
   "riskLevels": {
     "safe_targeted": "Dải hẹp mục tiêu (thường 100.000 số), rủi ro chặn nhầm thấp; vẫn nên thêm số tổng đài/người quen cần thiết vào whitelist.",
-    "moderate_range": "Dải trung bình (1.000.000 số), chiếm ~8,3% dung lượng CallKit; có rủi ro chặn nhầm doanh nghiệp/thuê bao hợp lệ cùng đầu số.",
-    "broad_warning": "CẢNH BÁO DẢI RỘNG (3 chữ số, tới 10.000.000 số); rủi ro chặn nhầm rất cao và dễ gây tràn ngưỡng 12.000.000 số của 6 kênh CallKit."
+    "moderate_range": "Dải trung bình (1.000.000 số), cần tăng giới hạn kênh lên 1.000.000/kênh nếu dùng nhiều dải 1 triệu số.",
+    "broad_warning": "CẢNH BÁO DẢI RỘNG (3 chữ số, tới 10.000.000 số); rủi ro chặn nhầm rất cao và gây tràn giới hạn bộ nhớ CallKit."
   },
   "categories": [
     {

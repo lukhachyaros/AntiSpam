@@ -45,10 +45,13 @@ EXPECTED_TARGETS = {
     "VNSpamShieldExt4",
     "VNSpamShieldExt5",
     "VNSpamShieldExt6",
+    "VNSpamShieldExt7",
+    "VNSpamShieldExt8",
+    "VNSpamShieldExt9",
     "VNSpamShieldTests",
 }
 
-EXPECTED_EXTENSION_TARGETS = [f"VNSpamShieldExt{i}" for i in range(1, 7)]
+EXPECTED_EXTENSION_TARGETS = [f"VNSpamShieldExt{i}" for i in range(1, 10)]
 EXPECTED_DEFAULT_PREFIXES = ["02489", "02889", "025889", "02883", "02499"]
 
 EXPECTED_SWIFT_FILES = {
@@ -162,7 +165,7 @@ def verify_yaml() -> list[str]:
     app_target = targets["VNSpamShield"]
     require(app_target.get("type") == "application", "VNSpamShield must have type 'application'")
     deps = app_target.get("dependencies", [])
-    require(isinstance(deps, list) and len(deps) == 6, "VNSpamShield must depend on 6 extensions")
+    require(isinstance(deps, list) and len(deps) == 9, "VNSpamShield must depend on 9 extensions")
     dep_by_name = {d.get("target"): d for d in deps if isinstance(d, dict)}
     require(
         set(dep_by_name.keys()) == set(EXPECTED_EXTENSION_TARGETS),
@@ -237,7 +240,7 @@ def verify_yaml() -> list[str]:
 
     return [
         "Parsed project.yml, .github/workflows/build-ipa.yml, .gitlab-ci.yml with yaml.safe_load",
-        "Verified 8 targets, scheme VNSpamShield, SWIFT_VERSION=5.9, CODE_SIGNING_ALLOWED=NO, embed=true/codeSign=false, zero application-groups entitlements",
+        "Verified 11 targets, scheme VNSpamShield, SWIFT_VERSION=5.9, CODE_SIGNING_ALLOWED=NO, embed=true/codeSign=false, zero application-groups entitlements",
     ]
 
 
@@ -256,8 +259,8 @@ def verify_plists() -> list[str]:
 
     require(isinstance(app_plist, dict), "App/Info.plist root must be dict")
     require(
-        is_strict_int(app_plist.get("VNTotalShards")) and app_plist.get("VNTotalShards") == 6,
-        f"App/Info.plist VNTotalShards must be int 6, got {app_plist.get('VNTotalShards')!r}",
+        is_strict_int(app_plist.get("VNTotalShards")) and app_plist.get("VNTotalShards") == 9,
+        f"App/Info.plist VNTotalShards must be int 9, got {app_plist.get('VNTotalShards')!r}",
     )
     require(
         app_plist.get("NSAppTransportSecurity", {}).get("NSAllowsLocalNetworking") is True,
@@ -273,7 +276,7 @@ def verify_plists() -> list[str]:
     )
 
     seen_shards: list[int] = []
-    for idx in range(1, 7):
+    for idx in range(1, 10):
         expected_shard = idx - 1
         ext_plist_path = ROOT_DIR / "Extensions" / f"Ext{idx}" / "Info.plist"
         require(ext_plist_path.is_file(), f"Missing {ext_plist_path.relative_to(ROOT_DIR)}")
@@ -287,8 +290,8 @@ def verify_plists() -> list[str]:
             f"Ext{idx}/Info.plist VNShardIndex must be int {expected_shard}, got {shard_val!r}",
         )
         require(
-            is_strict_int(total_val) and total_val == 6,
-            f"Ext{idx}/Info.plist VNTotalShards must be int 6, got {total_val!r}",
+            is_strict_int(total_val) and total_val == 9,
+            f"Ext{idx}/Info.plist VNTotalShards must be int 9, got {total_val!r}",
         )
         seen_shards.append(shard_val)
 
@@ -310,10 +313,10 @@ def verify_plists() -> list[str]:
             f"Ext{idx}/Info.plist must not reference application-groups",
         )
 
-    require(seen_shards == [0, 1, 2, 3, 4, 5], f"Shard indices mismatch: {seen_shards}")
+    require(seen_shards == list(range(9)), f"Shard indices mismatch: {seen_shards}")
     return [
-        "Validated App/Info.plist (UILaunchScreen, NSAllowsLocalNetworking=True, VNTotalShards=6)",
-        "Validated Extensions/Ext1..Ext6/Info.plist (VNShardIndex=0..5, VNTotalShards=6, VNCallDirectoryHandler, NSAllowsLocalNetworking=True)",
+        "Validated App/Info.plist (UILaunchScreen, NSAllowsLocalNetworking=True, VNTotalShards=9)",
+        "Validated Extensions/Ext1..Ext9/Info.plist (VNShardIndex=0..8, VNTotalShards=9, VNCallDirectoryHandler, NSAllowsLocalNetworking=True)",
     ]
 
 
@@ -604,8 +607,8 @@ def verify_json_and_math() -> list[str]:
     )
     assert_strict_rfc3339(data.get("updatedAt"), "default_rules.json updatedAt")
     require(
-        is_strict_int(data.get("maxEntriesPerShard")) and data["maxEntriesPerShard"] == 2_000_000,
-        f"maxEntriesPerShard must be 2000000, got {data.get('maxEntriesPerShard')!r}",
+        is_strict_int(data.get("maxEntriesPerShard")) and data["maxEntriesPerShard"] == 460_000,
+        f"maxEntriesPerShard must be 460000, got {data.get('maxEntriesPerShard')!r}",
     )
 
     rules = data.get("rules")
@@ -638,15 +641,16 @@ def verify_json_and_math() -> list[str]:
     summary = sim_build_plan(
         rules=rules,
         whitelist=data.get("whitelist", []),
-        total_shards=6,
+        total_shards=9,
         max_entries_per_shard=data["maxEntriesPerShard"],
     )
     assert_strictly_ascending_disjoint(summary)
     require(summary.total_assigned == 4_100_000, f"Expected 4,100,000 total assigned, got {summary.total_assigned}")
     require(summary.overflow == 0, f"Expected 0 overflow, got {summary.overflow}")
     shard_counts = [s.entry_count for s in summary.shards]
+    expected_counts = [460_000] * 8 + [420_000]
     require(
-        shard_counts == [2_000_000, 2_000_000, 100_000, 0, 0, 0],
+        shard_counts == expected_counts,
         f"Unexpected shard distribution: {shard_counts}",
     )
 
@@ -1021,7 +1025,7 @@ def verify_swift_hygiene() -> list[str]:
         "@objc(VNCallDirectoryHandler)",
         "autoreleasepool",
         "removeAllBlockingEntries",
-        "finishTasksAndInvalidate",
+        "SO_NOSIGPIPE",
     ):
         require(
             required_token in handler_code,
@@ -1030,6 +1034,10 @@ def verify_swift_hygiene() -> list[str]:
     require(
         "DispatchSemaphore" not in handler_raw and "DispatchSemaphore" not in handler_code,
         f"{handler_rel} must NOT use DispatchSemaphore",
+    )
+    require(
+        "URLSession" not in handler_raw and "URLSession" not in handler_code,
+        f"{handler_rel} must NOT use URLSession (keep CFNetwork out of extension)",
     )
 
     # Host App CallKit dynamic discovery check (never hardcode com.vnspamshield.app.ext*)
@@ -1050,7 +1058,7 @@ def verify_swift_hygiene() -> list[str]:
     return [
         f"Verified {len(discovered_rel)} Swift files exist with balanced braces/parens/brackets and clean string/comment lexing",
         "Verified Shared/ and CallDirectoryExtension/ have zero SwiftUI/UIKit imports",
-        "Verified CallDirectoryHandler.swift has @objc(VNCallDirectoryHandler), autoreleasepool, removeAllBlockingEntries, finishTasksAndInvalidate, and zero DispatchSemaphore",
+        "Verified CallDirectoryHandler.swift has @objc(VNCallDirectoryHandler), autoreleasepool, removeAllBlockingEntries, SO_NOSIGPIPE, zero URLSession, and zero DispatchSemaphore",
         "Verified App/ uses dynamic ExtensionDiscovery without hardcoded com.vnspamshield.app.ext* and uses zero iOS 17-only @Observable/ContentUnavailableView/2-arg .onChange",
         "Verified Tests/PhoneRangeEngineTests.swift exists and passes all static hygiene checks",
     ]

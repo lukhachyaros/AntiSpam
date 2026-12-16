@@ -25,17 +25,61 @@ final class PhoneRangeEngineTests: XCTestCase {
         }
     }
 
-    func testDefaultFivePrefixesSixShardDistribution() {
+    func testDefaultFivePrefixesNineAndSixShardDistributions() {
         let rules = ["02489", "02889", "025889", "02883", "02499"].map { PrefixRule(rawInput: $0) }
-        let snapshot = BlockingSnapshot(
+
+        // 1. Default iOS 27 safe profile: 9 shards x 460,000 entries = 4,140,000 capacity.
+        let defaultSnapshot = BlockingSnapshot(
             maxEntriesPerShard: SnapshotStore.defaultMaxEntriesPerShard,
             rules: rules,
             whitelist: []
         )
-
-        let summary = RangePartitioner.buildPlan(
-            snapshot: snapshot,
+        let defaultSummary = RangePartitioner.buildPlan(
+            snapshot: defaultSnapshot,
             totalShards: SnapshotStore.defaultTotalShards
+        )
+
+        XCTAssertEqual(defaultSummary.shards.count, 9)
+        XCTAssertEqual(defaultSummary.totalRequestedEntries, 4_100_000)
+        XCTAssertEqual(defaultSummary.totalAssignedEntries, 4_100_000)
+        XCTAssertEqual(defaultSummary.overflowEntries, 0)
+        XCTAssertEqual(defaultSummary.appliedWhitelistCount, 0)
+        XCTAssertEqual(defaultSummary.totalCapacity, 4_140_000)
+        for idx in 0..<8 {
+            XCTAssertEqual(defaultSummary.shards[idx].entryCount, 460_000)
+        }
+        XCTAssertEqual(defaultSummary.shards[8].entryCount, 420_000)
+        assertStrictAscendingAndDisjoint(defaultSummary)
+
+        // 2. Compact 6-channel backup profile: 6 shards x 685,000 entries = 4,110,000 capacity.
+        let compact6Snapshot = BlockingSnapshot(
+            maxEntriesPerShard: 685_000,
+            rules: rules,
+            whitelist: []
+        )
+        let compact6Summary = RangePartitioner.buildPlan(
+            snapshot: compact6Snapshot,
+            totalShards: 6
+        )
+        XCTAssertEqual(compact6Summary.shards.count, 6)
+        XCTAssertEqual(compact6Summary.totalAssignedEntries, 4_100_000)
+        XCTAssertEqual(compact6Summary.overflowEntries, 0)
+        XCTAssertEqual(compact6Summary.totalCapacity, 4_110_000)
+        for idx in 0..<5 {
+            XCTAssertEqual(compact6Summary.shards[idx].entryCount, 685_000)
+        }
+        XCTAssertEqual(compact6Summary.shards[5].entryCount, 675_000)
+        assertStrictAscendingAndDisjoint(compact6Summary)
+
+        // 3. Legacy 2M/shard partitioning over 6 shards.
+        let legacySnapshot = BlockingSnapshot(
+            maxEntriesPerShard: 2_000_000,
+            rules: rules,
+            whitelist: []
+        )
+        let summary = RangePartitioner.buildPlan(
+            snapshot: legacySnapshot,
+            totalShards: 6
         )
 
         XCTAssertEqual(summary.shards.count, 6)
@@ -477,8 +521,8 @@ final class PhoneRangeEngineTests: XCTestCase {
         let snapshot = SnapshotStore.loadBundledDefault(bundle: testBundle)
 
         XCTAssertEqual(snapshot.schemaVersion, 1)
-        XCTAssertEqual(snapshot.revision, 1)
-        XCTAssertEqual(snapshot.maxEntriesPerShard, 2_000_000)
+        XCTAssertEqual(snapshot.revision, 3)
+        XCTAssertEqual(snapshot.maxEntriesPerShard, 460_000)
         XCTAssertTrue(snapshot.whitelist.isEmpty)
         XCTAssertEqual(snapshot.rules.count, 5)
         XCTAssertTrue(snapshot.rules.allSatisfy(\.isEnabled))

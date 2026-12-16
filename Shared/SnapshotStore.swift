@@ -2,8 +2,8 @@ import Foundation
 
 enum SnapshotStore {
     static let localSyncPort: UInt16 = 48921
-    static let defaultTotalShards: Int = 6
-    static let defaultMaxEntriesPerShard: Int = 2_000_000
+    static let defaultTotalShards: Int = 9
+    static let defaultMaxEntriesPerShard: Int = 460_000
 
     private static let defaultRulesResourceName = "default_rules"
     private static let defaultRulesResourceExtension = "json"

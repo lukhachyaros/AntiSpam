@@ -42,7 +42,14 @@ final class SpamShieldViewModel: ObservableObject {
     }()
 
     var totalShards: Int {
-        max(shardStatuses.count, SnapshotStore.defaultTotalShards)
+        if !shardStatuses.isEmpty {
+            return shardStatuses.count
+        }
+        return max(
+            1,
+            Bundle.main.object(forInfoDictionaryKey: "VNTotalShards") as? Int
+                ?? SnapshotStore.defaultTotalShards
+        )
     }
 
     var partitionSummary: PartitionSummary {
@@ -59,7 +66,10 @@ final class SpamShieldViewModel: ObservableObject {
 
         let resolvedSnapshot: BlockingSnapshot
         if let saved {
-            let newest = SnapshotStore.pickNewest(saved, bundled) ?? saved
+            var newest = SnapshotStore.pickNewest(saved, bundled) ?? saved
+            if newest.maxEntriesPerShard > 1_000_000 && bundled.maxEntriesPerShard <= 1_000_000 {
+                newest.maxEntriesPerShard = bundled.maxEntriesPerShard
+            }
             resolvedSnapshot = newest
             if newest != saved {
                 SnapshotStore.saveMainAppSnapshot(newest)
@@ -357,7 +367,7 @@ final class SpamShieldViewModel: ObservableObject {
         }
 
         guard !reloadIndices.isEmpty else {
-            appendLog("Tất cả 6 kênh CallKit đang tắt. Vui lòng bật trong Cài đặt → Điện thoại → Chặn cuộc gọi & ID.")
+            appendLog("Tất cả \(totalShards) kênh CallKit đang tắt. Vui lòng bật trong Cài đặt → Điện thoại → Chặn cuộc gọi & ID.")
             if appGroupSaved {
                 lastSyncChannel = .appGroup
                 hasUnsyncedChanges = false
@@ -397,7 +407,19 @@ final class SpamShieldViewModel: ObservableObject {
             shardStatuses[idx].lastReloadError = nil
             syncProgressText = "Đang đồng bộ Kênh \(status.shardIndex + 1)/\(totalShards)..."
 
-            let reloadError = await Self.reloadExtension(withIdentifier: status.bundleIdentifier)
+            var reloadError: Error? = nil
+            let maxLoadingRetries = 3
+            for attempt in 0...maxLoadingRetries {
+                reloadError = await Self.reloadExtension(withIdentifier: status.bundleIdentifier)
+                if let cxError = reloadError as? CXErrorCodeCallDirectoryManagerError,
+                   cxError.code == .currentlyLoading,
+                   attempt < maxLoadingRetries {
+                    syncProgressText = "Kênh \(status.shardIndex + 1)/\(totalShards) đang bận nạp nền, chờ thử lại (\(attempt + 1)/\(maxLoadingRetries))..."
+                    try? await Task.sleep(nanoseconds: 2_500_000_000)
+                    continue
+                }
+                break
+            }
 
             if shardStatuses.indices.contains(idx), shardStatuses[idx].bundleIdentifier == status.bundleIdentifier {
                 shardStatuses[idx].isReloading = false
@@ -466,6 +488,10 @@ final class SpamShieldViewModel: ObservableObject {
                 continue
             }
             shardStatuses[idx].enabledState = result
+            if result == .enabled,
+               shardStatuses[idx].lastReloadError?.contains("đang được hệ thống nạp") == true {
+                shardStatuses[idx].lastReloadError = nil
+            }
         }
     }
 
@@ -521,8 +547,9 @@ final class SpamShieldViewModel: ObservableObject {
         }
 
         let totalCount = max(
-            Bundle.main.object(forInfoDictionaryKey: "VNTotalShards") as? Int ?? SnapshotStore.defaultTotalShards,
-            SnapshotStore.defaultTotalShards
+            1,
+            Bundle.main.object(forInfoDictionaryKey: "VNTotalShards") as? Int
+                ?? SnapshotStore.defaultTotalShards
         )
         return (0..<totalCount).map { index in
             ShardSyncStatus(
@@ -588,27 +615,28 @@ final class SpamShieldViewModel: ObservableObject {
 
     private nonisolated static func describeCallKitError(_ error: Error) -> String {
         if let cxError = error as? CXErrorCodeCallDirectoryManagerError {
+            let codeTag = "[Mã \(cxError.code.rawValue)]"
             switch cxError.code {
             case .extensionDisabled:
-                return "Kênh đang bị tắt trong Cài đặt iPhone."
+                return "Kênh đang bị tắt trong Cài đặt iPhone \(codeTag)."
             case .noExtensionFound:
-                return "Không tìm thấy Extension tương ứng."
+                return "Không tìm thấy Extension tương ứng \(codeTag)."
             case .loadingInterrupted:
-                return "iOS ngắt quá trình nạp (có thể do quá tải bộ nhớ)."
+                return "iOS ngắt quá trình nạp (có thể do quá tải bộ nhớ) \(codeTag)."
             case .entriesOutOfOrder:
-                return "Thứ tự dãy số không tăng dần."
+                return "Thứ tự dãy số không tăng dần \(codeTag)."
             case .duplicateEntries:
-                return "Phát hiện số trùng lặp khi nạp."
+                return "Phát hiện số trùng lặp khi nạp \(codeTag)."
             case .maximumEntriesExceeded:
-                return "Vượt giới hạn số lượng tối đa của iOS."
+                return "Vượt giới hạn số lượng tối đa của iOS \(codeTag)."
             case .currentlyLoading:
-                return "Kênh đang được hệ thống nạp."
+                return "Kênh đang được hệ thống nạp \(codeTag)."
             case .unexpectedIncrementalRemoval:
-                return "Lỗi xóa tăng dần CallKit không hợp lệ."
+                return "Lỗi xóa tăng dần CallKit không hợp lệ \(codeTag)."
             case .unknown:
-                return "Lỗi CallKit không xác định (\(cxError.code.rawValue))."
+                return "Lỗi CallKit không xác định \(codeTag)."
             @unknown default:
-                return "Lỗi CallKit mã \(cxError.code.rawValue): \(cxError.localizedDescription)"
+                return "Lỗi CallKit \(codeTag): \(cxError.localizedDescription)"
             }
         }
         return error.localizedDescription

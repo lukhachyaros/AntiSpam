@@ -693,8 +693,8 @@ try {
                     }
                     else {
                         $expectedTotalShards = $parsedMainShards
-                        if ($expectedTotalShards -eq 6) {
-                            Write-Pass "Free Apple ID shard count verified (VNTotalShards=6)."
+                        if ($expectedTotalShards -in @(6, 9)) {
+                            Write-Pass ("Free Apple ID shard count verified (VNTotalShards={0})." -f $expectedTotalShards)
                         }
                         else {
                             Write-Info ("Custom/Paid-Dev shard count detected (VNTotalShards={0})." -f $expectedTotalShards)

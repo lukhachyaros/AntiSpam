@@ -26,7 +26,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\push_to_github.ps1
 ### Bước 1.2: Tải file `VNSpamShield-Unsigned.ipa`
 
 - **Cách nhanh nhất (tải trực tiếp từ GitHub Releases):**
-  `https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-Unsigned.ipa`
+  - **Bản khuyên dùng (9 kênh × 460.000 số, tối ưu RAM cho iOS 27):** `https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-Unsigned.ipa`
+  - **Bản dự phòng (6 kênh × 685.000 số — dùng khi Free Apple ID không còn đủ 3 slot App ID mới trong tuần):** `https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-6Kenh-Unsigned.ipa`
 - **Hoặc tải từ GitHub Actions:**
   1. Vào tab **Actions** tại `https://github.com/lukhachyaros/AntiSpam/actions`.
   2. Mở lần chạy của workflow **Build VNSpamShield Unsigned IPA** (tự động chạy khi push lên `main`/`master`).
@@ -71,9 +72,9 @@ Nếu muốn nhúng sẵn các đầu số mới hoặc whitelist trực tiếp 
 5. Bấm **Start**, nhập mật khẩu Apple ID và mã xác thực 2FA nếu được hỏi, đợi báo **`Done`** trên Sideloadly.
 
 > ⚠️ **Cảnh báo giới hạn 10 App IDs / 7 ngày của Free Apple ID:**
-> - `VNSpamShield` sử dụng tổng cộng **7 App IDs** (1 App chính + 6 CallKit Extensions).
+> - Bản mặc định (`VNSpamShield-Unsigned.ipa`) dùng **10 App IDs** (1 App chính + 9 CallKit Extensions, tối ưu `460.000` số/kênh để không vượt giới hạn RAM ~15–24 MB trên iOS 27). Nếu bạn đã cài app khác tuần này và hết slot App ID mới, hãy dùng bản dự phòng `VNSpamShield-6Kenh-Unsigned.ipa` (`7 App IDs`, `685.000` số/kênh).
 > - Apple giới hạn mỗi tài khoản Free Apple ID chỉ được đăng ký tối đa **10 App IDs mới trong vòng 7 ngày** (kể cả khi bạn xóa app khỏi iPhone, App ID đó vẫn tính slot cho đến hết 7 ngày) và tối đa **3 app sideload hoạt động cùng lúc**.
-> - Trong tuần cài `VNSpamShield`, **không cài thêm app sideload khác có nhiều extension** để tránh lỗi hết hạn mức App ID. Khi cập nhật phiên bản `.ipa` mới của `VNSpamShield`, hãy cài bằng **cùng một Apple ID** để tái sử dụng 7 App IDs cũ, không tốn thêm slot.
+> - Trong tuần cài `VNSpamShield`, **không cài thêm app sideload khác** để tránh lỗi hết hạn mức App ID. Khi cập nhật phiên bản `.ipa` mới của `VNSpamShield`, hãy cài đè bằng **cùng một Apple ID** để tái sử dụng các App IDs cũ, không tốn thêm slot.
 
 ### Lưu ý nếu bạn dùng SideStore thay cho Sideloadly
 
@@ -97,19 +98,14 @@ Sau khi Sideloadly báo `Done`, thực hiện lần lượt 3 bước trên iPho
 1. Vào **Cài đặt** → **Quyền riêng tư & Bảo mật (Privacy & Security)** → kéo xuống cuối chọn **Chế độ Nhà phát triển (Developer Mode)**.
 2. Gạt **BẬT** → iPhone yêu cầu khởi động lại → sau khi máy lên nguồn, bấm **Bật (Turn On)** và nhập mật mã khóa màn hình.
 
-### Bước 3.3: Bật đủ 6 kênh chặn cuộc gọi CallKit
+### Bước 3.3: Bật đủ các kênh chặn cuộc gọi CallKit
 
 1. Mở **Cài đặt (Settings)** → **Ứng dụng (Apps)** → **Điện thoại (Phone)** → **Chặn cuộc gọi & ID (Call Blocking & Identification)**.
    *(Nếu iOS 27 đổi vị trí menu, bạn có thể kéo xuống trên màn hình Cài đặt và gõ **`Chặn cuộc gọi`** vào ô tìm kiếm để vào thẳng).*
-2. Gạt **BẬT (màu xanh)** cả **6 kênh**:
-   - `VNSpamShield - Kênh 1`
-   - `VNSpamShield - Kênh 2`
-   - `VNSpamShield - Kênh 3`
-   - `VNSpamShield - Kênh 4`
-   - `VNSpamShield - Kênh 5`
-   - `VNSpamShield - Kênh 6`
+2. Gạt **BẬT (màu xanh)** đủ các kênh dưới mục `VNSpamShield`:
+   - `Kênh 1` đến `Kênh 9` (với bản mặc định 9 kênh × 460.000 số) hoặc `Kênh 1` đến `Kênh 6` (nếu dùng bản dự phòng 6 kênh × 685.000 số).
 3. Mở ứng dụng **VNSpamShield** trên màn hình chính:
-   - Tab **Đầu số chặn** sẽ hiển thị **`Kênh bật: 6 / 6`** và **4.100.000 số** đang bảo vệ.
+   - Tab **Đầu số chặn** sẽ hiển thị **`Kênh bật: 9 / 9`** (hoặc `6 / 6`) và **4.100.000 số** đang bảo vệ.
    - Mở tab **Kiểm tra & Ngoại lệ**, nhập thử `02489123456` để thấy thông báo **`SẼ BỊ CHẶN TỰ ĐỘNG tại Kênh 1`**.
 
 ---

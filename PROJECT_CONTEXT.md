@@ -22,16 +22,16 @@ Tài liệu này tổng hợp toàn bộ bối cảnh trao đổi, ràng buộc 
 
 ---
 
-## 2. Quyết định kiến trúc: Phương án 1A (PA 1A)
+## 2. Quyết định kiến trúc: Phương án 1A tối ưu RAM iOS 27
 
-- **1 App chính + 6 CallKit Call Directory Extensions**:
+- **Bản mặc định: 1 App chính + 9 CallKit Extensions (`460.000` số/kênh = `4.140.000` sức chứa)**:
   - App chính: `VNSpamShield` (`com.vnspamshield.app`)
-  - 6 Extensions: `VNSpamShieldExt1` .. `VNSpamShieldExt6` (`com.vnspamshield.app.ext1` .. `ext6`), hiển thị trong Cài đặt iOS là `VNSpamShield - Kênh 1` .. `VNSpamShield - Kênh 6`.
+  - 9 Extensions: `VNSpamShieldExt1` .. `VNSpamShieldExt9` (`com.vnspamshield.app.ext1` .. `ext9`), hiển thị trong Cài đặt iOS là `VNSpamShield — Kênh 1` .. `Kênh 9`.
+  - Thực nghiệm trên iPhone 12 Pro Max iOS 27 cho thấy mức `2.000.000` số/kênh vượt ngưỡng RAM/XPC của Call Directory Extension (~15–24 MB), trong khi `100.000`–`460.000` số/kênh (`< 4 MiB` data buffer) hoạt động ổn định.
+  - Kèm bản build dự phòng `VNSpamShield-6Kenh-Unsigned.ipa` (`6` kênh × `685.000` số = `4.110.000`, `7/10` App IDs) khi tài khoản Free Apple ID cần giữ thêm slot App ID.
 - **Quản lý giới hạn Free Apple ID**:
-  - Tổng cộng **7 App IDs** (1 + 6), nằm dưới giới hạn **10 App IDs / 7 ngày** của Free Apple ID (chừa dư 3 App IDs dự phòng).
-- **Tổng sức chứa 12.000.000 số**:
-  - Mỗi kênh CallKit nạp tối đa **2.000.000 số** (người dùng có thể chọn Safe Mode `1.000.000` hoặc `1.500.000` mỗi kênh trong phần Cài đặt).
-  - Tổng 6 kênh = **12.000.000 số**.
+  - Bản mặc định dùng **10 App IDs** (`1 + 9`), vừa khít giới hạn **10 App IDs / 7 ngày** của Free Apple ID (khi cài đè bằng cùng Apple ID sẽ tái sử dụng `Ext1..6` và chỉ đăng ký thêm `Ext7..9`).
+  - Bản dự phòng 6 kênh dùng **7 App IDs** (`1 + 6`).
 
 ---
 
@@ -45,7 +45,7 @@ Tài liệu này tổng hợp toàn bộ bối cảnh trao đổi, ràng buộc 
 4. `02883` — Đầu số spam cố định TP.HCM (1.000.000 số: `842883000000`..`842883999999`)
 5. `02499` — Đầu số spam cố định Hà Nội (1.000.000 số: `842499000000`..`842499999999`)
 
-- **Tổng số chặn mặc định**: **4.100.000 số** (chiếm Kênh 1, Kênh 2 và một phần Kênh 3; còn dư 7.900.000 số cho các đầu số thêm mới).
+- **Tổng số chặn mặc định**: **4.100.000 số** (`Kênh 1..8`: `460.000` số/kênh, `Kênh 9`: `420.000` số; hoặc `6` kênh × `685.000` trên bản dự phòng 6 kênh).
 - **Quy ước timestamp JSON**: Tất cả trường `updatedAt` và `createdAt` bắt buộc dùng định dạng RFC3339 UTC **không có phần thập phân giây** (`YYYY-MM-DDTHH:MM:SSZ`) để khớp 100% với `JSONDecoder.DateDecodingStrategy.iso8601` của Swift.
 
 ---

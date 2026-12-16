@@ -6,11 +6,10 @@
 
 ## Tính năng nổi bật
 
-- **Chặn theo đầu số với sức chứa 12.000.000 số**: Kiến trúc **PA 1A** dùng 6 CallKit Call Directory Extensions (`VNSpamShieldExt1`..`VNSpamShieldExt6`), mỗi kênh tối đa 2.000.000 số.
-- **Vừa khít giới hạn Free Apple ID**: 1 app chính + 6 extensions = **7 App IDs**, nằm gọn trong ngưỡng **10 App IDs / 7 ngày** của tài khoản Apple ID miễn phí (không dùng App Groups entitlement).
-- **Nạp sẵn 5 đầu số spam mặc định (4.100.000 số)**: Sẵn sàng chặn ngay sau khi cài và bật 6 kênh.
+- **Tối ưu RAM cho iOS 27 (9 kênh × 460.000 số = 4.140.000 số)**: Bản mặc định (`VNSpamShield-Unsigned.ipa`) dùng 9 CallKit Call Directory Extensions (`VNSpamShieldExt1`..`VNSpamShieldExt9`), giữ mỗi kênh `< 4 MB` dữ liệu số (`< 10 MB` RAM) và vừa khít giới hạn **10 App IDs / 7 ngày** (`1 + 9 = 10` App IDs) của Free Apple ID. Kèm bản dự phòng 6 kênh × `685.000` số (`VNSpamShield-6Kenh-Unsigned.ipa`, `7/10` App IDs).
+- **Nạp sẵn 5 đầu số spam mặc định (4.100.000 số)**: Sẵn sàng chặn ngay sau khi cài và bật các kênh.
 - **Hỗ trợ nhập linh hoạt & kiểm tra tức thì**: Hỗ trợ `0...`, `+84...`, `84...`, wildcard đuôi (`02473xxxxxx`, `024 89** ****`), nhập hàng loạt, danh sách gợi ý đầu số Việt Nam, **Danh sách Ngoại lệ (Whitelist)** và công cụ **Kiểm tra & Ngoại lệ** ngay trong app.
-- **Chống tràn RAM (OOM) trong CallKit Extension**: Nạp tuần tự từng số kết hợp `autoreleasepool` theo lô 10.000 số để chạy mượt dưới giới hạn bộ nhớ khắt khe của iOS.
+- **Chống tràn RAM (OOM) trong CallKit Extension**: Giao tiếp loopback bằng POSIX socket thuần (không nạp `CFNetwork`/`URLSession`), nạp tuần tự kết hợp `autoreleasepool` mỗi 4.096 số và yield XPC định kỳ để tránh Jetsam trên iOS 27.
 - **Build `.ipa` tự động miễn phí từ Windows**: Chỉ cần push lên GitHub để GitHub Actions (`macos-latest`) biên dịch, chạy unit test trên iOS Simulator và xuất `VNSpamShield-Unsigned.ipa`.
 
 ---
@@ -56,10 +55,10 @@ flowchart TD
 
 | Thành phần | Chi tiết |
 | :--- | :--- |
-| **Phương án** | PA 1A (6 CallKit Call Directory Extensions, không App Groups) |
+| **Phương án** | PA 1A (9 CallKit Extensions mặc định × 460k/kênh, không App Groups; kèm bản dự phòng 6 kênh × 685k) |
 | **App chính** | `com.vnspamshield.app` (1 App ID) |
-| **6 Extensions** | `com.vnspamshield.app.ext1` .. `ext6` (`VNSpamShield - Kênh 1` .. `Kênh 6`, 6 App IDs) |
-| **Sức chứa mỗi kênh** | Mặc định `2.000.000` số/kênh (có thể chọn Safe Mode `1.000.000` / `1.500.000` trong **Kênh & Cài đặt**) |
+| **Extensions mặc định** | `com.vnspamshield.app.ext1` .. `ext9` (`Kênh 1` .. `Kênh 9`, 9 App IDs — tổng `10/10` App IDs Free Apple ID) |
+| **Sức chứa mỗi kênh** | Mặc định `460.000` số/kênh (tổng `4.140.000`; có thể chọn Safe Mode `250.000` / `685.000` / `1.000.000` trong **Kênh & Cài đặt**) |
 | **Phát hiện Extension** | Quét động `Bundle.main.builtInPlugInsURL` (tự thích ứng khi Sideloadly đổi Bundle ID) |
 | **Thứ tự đồng bộ (4 tầng)** | 1. App Group (nếu Paid Dev) → 2. Local HTTP Bridge (`127.0.0.1:48921`) → 3. Cache Extension (`Application Support`) → 4. `default_rules.json` đóng gói sẵn (ưu tiên `updatedAt`/`revision` mới nhất) |
 | **Deployment Target** | iOS 16.0+ · Swift 5.9 (tương thích iPhone 12 Pro Max / iOS 27) |
@@ -96,7 +95,8 @@ flowchart TD
 ## Tải `.ipa` & Cập nhật nhanh đầu số qua CLI (trên Windows hoặc CI)
 
 - **Repository GitHub:** https://github.com/lukhachyaros/AntiSpam
-- **Link tải trực tiếp bản `.ipa` mới nhất:** https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-Unsigned.ipa
+- **Link tải trực tiếp bản `.ipa` mới nhất (9 kênh × 460k — khuyên dùng):** https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-Unsigned.ipa
+- **Link tải bản dự phòng (6 kênh × 685k — nếu hết slot App ID):** https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-6Kenh-Unsigned.ipa
 
 ```bash
 python scripts/update_default_rules.py \

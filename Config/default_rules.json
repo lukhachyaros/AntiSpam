@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "revision": 1,
-  "updatedAt": "2026-12-17T00:00:00Z",
-  "maxEntriesPerShard": 2000000,
+  "revision": 3,
+  "updatedAt": "2026-12-17T01:00:00Z",
+  "maxEntriesPerShard": 460000,
   "rules": [
     {
       "id": "A1B2C3D4-1111-4A11-8B11-000000002489",

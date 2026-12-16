@@ -619,26 +619,26 @@ def run_benchmark() -> int:
     print("=== VNSpamShield CallKit Sharding Benchmark & Invariant Verification ===")
 
     # ------------------------------------------------------------------
-    # Scenario 1: Default 5 prefixes across 6 shards @ 2,000,000 / shard
+    # Scenario 1: Default 5 prefixes across 9 shards @ 460,000 / shard
     # ------------------------------------------------------------------
     repo_prefixes, repo_cap, loaded_from_repo = _load_repo_default_rules()
     if loaded_from_repo:
         assert repo_prefixes == DEFAULT_FIVE_PREFIXES, (
             f"Config/default_rules.json prefixes {repo_prefixes} != {DEFAULT_FIVE_PREFIXES}"
         )
-        assert repo_cap == 2_000_000, f"Config/default_rules.json maxEntriesPerShard {repo_cap} != 2,000,000"
+        assert repo_cap == 460_000, f"Config/default_rules.json maxEntriesPerShard {repo_cap} != 460,000"
 
     s1_summary, s1_raw, s1_merged, s1_wl = build_partition_plan(
         DEFAULT_FIVE_PREFIXES,
         whitelist_raw=[],
-        total_shards=TOTAL_SHARDS,
-        max_entries_per_shard=2_000_000,
+        total_shards=9,
+        max_entries_per_shard=460_000,
     )
     s1_invariants = verify_invariants(
         s1_summary,
         merged_rules=s1_merged,
         unique_whitelist=s1_wl,
-        per_shard_cap=2_000_000,
+        per_shard_cap=460_000,
         verify_full_stream=True,
     )
 
@@ -646,10 +646,10 @@ def run_benchmark() -> int:
     assert s1_summary.total_requested_entries == 4_100_000
     assert s1_summary.total_assigned_entries == 4_100_000
     assert s1_summary.overflow_entries == 0
-    assert s1_counts == [2_000_000, 2_000_000, 100_000, 0, 0, 0], f"Unexpected counts: {s1_counts}"
+    assert s1_counts == [460_000] * 8 + [420_000], f"Unexpected counts: {s1_counts}"
     assert s1_invariants.passed, f"Scenario 1 invariants failed: {s1_invariants.errors}"
 
-    print("\n[Scenario 1] Default 5 Prefixes @ 2,000,000/shard")
+    print("\n[Scenario 1] Default 5 Prefixes @ 460,000/shard (9 Channels)")
     print(f"  Config/default_rules.json synced : {loaded_from_repo}")
     print(f"  Prefixes ({len(s1_raw)})                    : {', '.join(DEFAULT_FIVE_PREFIXES)}")
     print(f"  Requested / Assigned / Overflow  : {s1_summary.total_requested_entries:,} / "
@@ -749,34 +749,36 @@ def run_benchmark() -> int:
     print("  * Estimates use heuristic SQLite B-tree bounds (~18-26 B/entry, 1.3x WAL peak) and")
     print("    A14 NVMe CallDirectory reload throughput (~200k-600k entries/sec + 0.3-0.8s/shard).")
 
-    safe_modes = [1_000_000, 1_500_000, 2_000_000]
+    safe_modes = [250_000, 460_000, 685_000, 1_000_000]
     expected_default_shards = {
-        1_000_000: [1_000_000, 1_000_000, 1_000_000, 1_000_000, 100_000, 0],
-        1_500_000: [1_500_000, 1_500_000, 1_100_000, 0, 0, 0],
-        2_000_000: [2_000_000, 2_000_000, 100_000, 0, 0, 0],
+        250_000: (9, [250_000] * 9, 1_850_000),
+        460_000: (9, [460_000] * 8 + [420_000], 0),
+        685_000: (6, [685_000] * 5 + [675_000], 0),
+        1_000_000: (9, [1_000_000] * 4 + [100_000, 0, 0, 0, 0], 0),
     }
 
     for cap in safe_modes:
+        shard_total, expected_counts, expected_overflow = expected_default_shards[cap]
         d_sum, _, d_merged, d_wl = build_partition_plan(
-            DEFAULT_FIVE_PREFIXES, [], total_shards=TOTAL_SHARDS, max_entries_per_shard=cap
+            DEFAULT_FIVE_PREFIXES, [], total_shards=shard_total, max_entries_per_shard=cap
         )
         d_inv = verify_invariants(d_sum, d_merged, d_wl, cap)
         assert d_inv.passed, f"Safe Mode default check failed at {cap}: {d_inv.errors}"
-        assert [s.entry_count for s in d_sum.shards] == expected_default_shards[cap]
-        assert d_sum.overflow_entries == 0
+        assert [s.entry_count for s in d_sum.shards] == expected_counts
+        assert d_sum.overflow_entries == expected_overflow
 
         f_sum, _, f_merged, f_wl = build_partition_plan(
-            s2_prefixes, [], total_shards=TOTAL_SHARDS, max_entries_per_shard=cap
+            s2_prefixes, [], total_shards=shard_total, max_entries_per_shard=cap
         )
         f_inv = verify_invariants(f_sum, f_merged, f_wl, cap)
         assert f_inv.passed, f"Safe Mode full check failed at {cap}: {f_inv.errors}"
-        assert f_sum.total_assigned_entries == cap * TOTAL_SHARDS
-        assert f_sum.overflow_entries == 14_100_000 - (cap * TOTAL_SHARDS)
+        assert f_sum.total_assigned_entries == cap * shard_total
+        assert f_sum.overflow_entries == 14_100_000 - (cap * shard_total)
 
         active_default = sum(1 for s in d_sum.shards if s.entry_count > 0)
         est_shard = estimate_callkit_metrics(cap, 1)
         est_default = estimate_callkit_metrics(d_sum.total_assigned_entries, active_default)
-        est_full = estimate_callkit_metrics(f_sum.total_assigned_entries, TOTAL_SHARDS)
+        est_full = estimate_callkit_metrics(f_sum.total_assigned_entries, shard_total)
 
         s_db = est_shard["db_mb_bounds"]
         s_rel = est_shard["reload_s_bounds"]
@@ -785,7 +787,7 @@ def run_benchmark() -> int:
         f_db = est_full["db_mb_bounds"]
         f_rel = est_full["reload_s_bounds"]
 
-        print(f"\n  Cap = {cap:,}/shard (Total Capacity = {cap * TOTAL_SHARDS:,})")
+        print(f"\n  Cap = {cap:,}/shard ({shard_total} channels, Total Capacity = {cap * shard_total:,})")
         print(f"    - Per Full Shard     : CallDirectory.db ~{s_db[0]:.1f}-{s_db[1]:.1f} MB "
               f"(WAL peak <= {est_shard['wal_peak_high_mb']:.1f} MB), reload ~{s_rel[0]:.1f}-{s_rel[1]:.1f} s")
         print(f"    - Default 4.1M Rules : {active_default} active shards {_format_shard_counts(d_sum.shards)}")

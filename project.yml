@@ -64,6 +64,15 @@ targets:
       - target: VNSpamShieldExt6
         embed: true
         codeSign: false
+      - target: VNSpamShieldExt7
+        embed: true
+        codeSign: false
+      - target: VNSpamShieldExt8
+        embed: true
+        codeSign: false
+      - target: VNSpamShieldExt9
+        embed: true
+        codeSign: false
 
   VNSpamShieldExt1:
     type: app-extension
@@ -172,6 +181,63 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.vnspamshield.app.ext6
         INFOPLIST_FILE: Extensions/Ext6/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""
+
+  VNSpamShieldExt7:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: CallDirectoryExtension
+      - path: Shared
+      - path: Config/default_rules.json
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vnspamshield.app.ext7
+        INFOPLIST_FILE: Extensions/Ext7/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""
+
+  VNSpamShieldExt8:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: CallDirectoryExtension
+      - path: Shared
+      - path: Config/default_rules.json
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vnspamshield.app.ext8
+        INFOPLIST_FILE: Extensions/Ext8/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""
+
+  VNSpamShieldExt9:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: CallDirectoryExtension
+      - path: Shared
+      - path: Config/default_rules.json
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vnspamshield.app.ext9
+        INFOPLIST_FILE: Extensions/Ext9/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         APPLICATION_EXTENSION_API_ONLY: YES
         SKIP_INSTALL: YES
