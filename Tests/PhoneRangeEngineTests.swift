@@ -251,7 +251,7 @@ final class PhoneRangeEngineTests: XCTestCase {
             PrefixRule(rawInput: "+842489"),
             PrefixRule(rawInput: "02889", isEnabled: false)
         ]
-        let snapshot = BlockingSnapshot(rules: rules)
+        let snapshot = BlockingSnapshot(maxEntriesPerShard: 2_000_000, rules: rules)
 
         let summary = RangePartitioner.buildPlan(snapshot: snapshot, totalShards: 6)
 
@@ -278,7 +278,7 @@ final class PhoneRangeEngineTests: XCTestCase {
             PrefixRule(rawInput: "024893"),
             PrefixRule(rawInput: "024890")
         ]
-        let snapshot = BlockingSnapshot(rules: rules)
+        let snapshot = BlockingSnapshot(maxEntriesPerShard: 2_000_000, rules: rules)
 
         let summary = RangePartitioner.buildPlan(snapshot: snapshot, totalShards: 6)
 
@@ -310,6 +310,7 @@ final class PhoneRangeEngineTests: XCTestCase {
         ]
 
         let snapshot = BlockingSnapshot(
+            maxEntriesPerShard: 2_000_000,
             rules: [blockedRule],
             whitelist: whitelistEntries
         )
