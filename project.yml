@@ -1,0 +1,208 @@
+name: VNSpamShield
+
+options:
+  bundleIdPrefix: com.vnspamshield
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGNING_ALLOWED: "NO"
+    CODE_SIGNING_REQUIRED: "NO"
+    CODE_SIGN_IDENTITY: ""
+
+targets:
+  VNSpamShield:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+        excludes:
+          - Info.plist
+      - path: Shared
+      - path: Config/default_rules.json
+        buildPhase: resources
+      - path: Resources/Assets.xcassets
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vnspamshield.app
+        INFOPLIST_FILE: App/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""
+        # Paid Apple Developer ($99/yr) optional App Groups note:
+        # App Groups entitlement (com.apple.security.application-groups) is intentionally
+        # omitted so Free Apple ID sideloading (Sideloadly / SideStore) works cleanly.
+        # On a Paid Developer account, you can add a shared App Group entitlement and
+        # set VNAppGroupID in Info.plist for instant Tier-1 App Group sync.
+    dependencies:
+      - target: VNSpamShieldExt1
+        embed: true
+        codeSign: false
+      - target: VNSpamShieldExt2
+        embed: true
+        codeSign: false
+      - target: VNSpamShieldExt3
+        embed: true
+        codeSign: false
+      - target: VNSpamShieldExt4
+        embed: true
+        codeSign: false
+      - target: VNSpamShieldExt5
+        embed: true
+        codeSign: false
+      - target: VNSpamShieldExt6
+        embed: true
+        codeSign: false
+
+  VNSpamShieldExt1:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: CallDirectoryExtension
+      - path: Shared
+      - path: Config/default_rules.json
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vnspamshield.app.ext1
+        INFOPLIST_FILE: Extensions/Ext1/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""
+
+  VNSpamShieldExt2:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: CallDirectoryExtension
+      - path: Shared
+      - path: Config/default_rules.json
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vnspamshield.app.ext2
+        INFOPLIST_FILE: Extensions/Ext2/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""
+
+  VNSpamShieldExt3:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: CallDirectoryExtension
+      - path: Shared
+      - path: Config/default_rules.json
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vnspamshield.app.ext3
+        INFOPLIST_FILE: Extensions/Ext3/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""
+
+  VNSpamShieldExt4:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: CallDirectoryExtension
+      - path: Shared
+      - path: Config/default_rules.json
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vnspamshield.app.ext4
+        INFOPLIST_FILE: Extensions/Ext4/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""
+
+  VNSpamShieldExt5:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: CallDirectoryExtension
+      - path: Shared
+      - path: Config/default_rules.json
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vnspamshield.app.ext5
+        INFOPLIST_FILE: Extensions/Ext5/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""
+
+  VNSpamShieldExt6:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: CallDirectoryExtension
+      - path: Shared
+      - path: Config/default_rules.json
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vnspamshield.app.ext6
+        INFOPLIST_FILE: Extensions/Ext6/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""
+
+  VNSpamShieldTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Shared
+      - path: Tests
+      - path: Config/default_rules.json
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vnspamshield.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: ""
+        BUNDLE_LOADER: ""
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""
+
+schemes:
+  VNSpamShield:
+    build:
+      targets:
+        VNSpamShield: all
+        VNSpamShieldTests: [test]
+    test:
+      targets:
+        - VNSpamShieldTests

@@ -1,0 +1,270 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-17T00:00:00Z",
+  "country": "VN",
+  "maxTotalCapacity": 12000000,
+  "maxShards": 6,
+  "maxEntriesPerShard": 2000000,
+  "riskLevels": {
+    "safe_targeted": "Dải hẹp mục tiêu (thường 100.000 số), rủi ro chặn nhầm thấp; vẫn nên thêm số tổng đài/người quen cần thiết vào whitelist.",
+    "moderate_range": "Dải trung bình (1.000.000 số), chiếm ~8,3% dung lượng CallKit; có rủi ro chặn nhầm doanh nghiệp/thuê bao hợp lệ cùng đầu số.",
+    "broad_warning": "CẢNH BÁO DẢI RỘNG (3 chữ số, tới 10.000.000 số); rủi ro chặn nhầm rất cao và dễ gây tràn ngưỡng 12.000.000 số của 6 kênh CallKit."
+  },
+  "categories": [
+    {
+      "id": "voip_hanoi_024",
+      "title": "VoIP & Cố định Hà Nội (024)",
+      "description": "Các đầu số tổng đài ảo/VoIP và cố định khu vực Hà Nội (11 chữ số nội địa) thường phát sinh cuộc gọi telesale, chứng khoán, bất động sản và đòi nợ tự động."
+    },
+    {
+      "id": "voip_hcm_028",
+      "title": "VoIP & Cố định TP.HCM (028)",
+      "description": "Các đầu số tổng đài VoIP và cố định khu vực TP.HCM (11 chữ số nội địa) hay được dùng cho chiến dịch mời vay, quảng cáo tài chính và tiếp thị tự động."
+    },
+    {
+      "id": "voip_north_022",
+      "title": "VoIP Khu vực phía Bắc (022x)",
+      "description": "Các đầu số VoIP tổng đài tại Hải Phòng (0225) và Bắc Ninh (0222) (11 chữ số nội địa) thường gặp trong cuộc gọi tiếp thị dịch vụ."
+    },
+    {
+      "id": "voip_central_025_023",
+      "title": "VoIP Miền Trung & Nam Trung Bộ (025x / 023x)",
+      "description": "Các đầu số VoIP/cố định tại Khánh Hòa (0258) và Đà Nẵng (0236) (11 chữ số nội địa) thường dùng cho tổng đài chăm sóc/quảng cáo tự động."
+    },
+    {
+      "id": "mobile_gmobile_059",
+      "title": "Di động Gmobile đầu 059",
+      "description": "Các dải số di động Gmobile (10 chữ số nội địa) hay bị lợi dụng làm SIM rác; gồm dải 4 chữ số (1.000.000 số) và cảnh báo dải rộng 3 chữ số 059 (10.000.000 số)."
+    }
+  ],
+  "presets": [
+    {
+      "id": "vn-02489",
+      "prefix": "02489",
+      "category": "voip_hanoi_024",
+      "region": "Hà Nội",
+      "title": "Cố định / VoIP Hà Nội (02489)",
+      "domesticLength": 11,
+      "estimatedCount": 1000000,
+      "riskLevel": "moderate_range",
+      "isBaseline": true,
+      "description": "Đầu số nền tảng của người dùng tại Hà Nội thường gặp từ tổng đài VoIP quảng cáo, telesale. Chiếm 1.000.000 số (mức trung bình): có thể chặn nhầm một số đường dây doanh nghiệp dùng cùng dải 02489, hãy đưa số cần liên hệ vào whitelist."
+    },
+    {
+      "id": "vn-02499",
+      "prefix": "02499",
+      "category": "voip_hanoi_024",
+      "region": "Hà Nội",
+      "title": "Cố định / VoIP Hà Nội (02499)",
+      "domesticLength": 11,
+      "estimatedCount": 1000000,
+      "riskLevel": "moderate_range",
+      "isBaseline": true,
+      "description": "Đầu số nền tảng tại Hà Nội hay xuất hiện từ hệ thống gọi ra tự động và mời chào dịch vụ. Chiếm 1.000.000 số (mức trung bình): rủi ro chặn nhầm mức vừa đối với thuê bao cố định/VoIP hợp lệ thuộc khối 02499."
+    },
+    {
+      "id": "vn-024730",
+      "prefix": "024730",
+      "category": "voip_hanoi_024",
+      "region": "Hà Nội",
+      "title": "VoIP Hà Nội (024730)",
+      "domesticLength": 11,
+      "estimatedCount": 100000,
+      "riskLevel": "safe_targeted",
+      "isBaseline": false,
+      "description": "Đầu số tổng đài SIP/VoIP tại Hà Nội thường dùng gọi quảng cáo, telesale, nhắc nợ tự động. Chỉ chiếm 100.000 số (an toàn mục tiêu): rủi ro chặn nhầm thấp, lưu ý có thể trùng một số tổng đài CSKH/giao hàng tại Hà Nội."
+    },
+    {
+      "id": "vn-024710",
+      "prefix": "024710",
+      "category": "voip_hanoi_024",
+      "region": "Hà Nội",
+      "title": "VoIP Hà Nội (024710)",
+      "domesticLength": 11,
+      "estimatedCount": 100000,
+      "riskLevel": "safe_targeted",
+      "isBaseline": false,
+      "description": "Dải số SIP/VoIP khu vực Hà Nội hay dùng cho tổng đài bán hàng và tiếp thị qua điện thoại. Chỉ chiếm 100.000 số (an toàn mục tiêu): rủi ro chặn nhầm thấp, vẫn nên whitelist nếu đang chờ cuộc gọi từ tổng đài nội bộ."
+    },
+    {
+      "id": "vn-024888",
+      "prefix": "024888",
+      "category": "voip_hanoi_024",
+      "region": "Hà Nội",
+      "title": "Tổng đài ảo Hà Nội (024888)",
+      "domesticLength": 11,
+      "estimatedCount": 100000,
+      "riskLevel": "safe_targeted",
+      "isBaseline": false,
+      "description": "Đầu số tổng đài ảo/VoIP Hà Nội thường gặp từ các chiến dịch telesale chứng khoán, bảo hiểm. Chỉ chiếm 100.000 số (an toàn mục tiêu): ít nguy cơ chặn nhầm số cá nhân, ngoại trừ một số tổng đài doanh nghiệp."
+    },
+    {
+      "id": "vn-024777",
+      "prefix": "024777",
+      "category": "voip_hanoi_024",
+      "region": "Hà Nội",
+      "title": "VoIP Hà Nội (024777)",
+      "domesticLength": 11,
+      "estimatedCount": 100000,
+      "riskLevel": "safe_targeted",
+      "isBaseline": false,
+      "description": "Đầu số tổng đài doanh nghiệp khu vực Hà Nội hay phát sinh cuộc gọi làm phiền, khảo sát. Chỉ chiếm 100.000 số (an toàn mục tiêu): rủi ro chặn nhầm thấp."
+    },
+    {
+      "id": "vn-02889",
+      "prefix": "02889",
+      "category": "voip_hcm_028",
+      "region": "TP.HCM",
+      "title": "Cố định / VoIP TP.HCM (02889)",
+      "domesticLength": 11,
+      "estimatedCount": 1000000,
+      "riskLevel": "moderate_range",
+      "isBaseline": true,
+      "description": "Đầu số nền tảng của người dùng tại TP.HCM thường gặp từ tổng đài VoIP tài chính, bất động sản. Chiếm 1.000.000 số (mức trung bình): có nguy cơ chặn nhầm số tổng đài hợp pháp hoặc giao nhận trong dải 02889."
+    },
+    {
+      "id": "vn-02883",
+      "prefix": "02883",
+      "category": "voip_hcm_028",
+      "region": "TP.HCM",
+      "title": "Cố định / VoIP TP.HCM (02883)",
+      "domesticLength": 11,
+      "estimatedCount": 1000000,
+      "riskLevel": "moderate_range",
+      "isBaseline": true,
+      "description": "Đầu số nền tảng tại TP.HCM hay phát sinh cuộc gọi telesale và tổng đài tự động. Chiếm 1.000.000 số (mức trung bình): có rủi ro chặn nhầm các số cố định/văn phòng thông thường trong dải 02883."
+    },
+    {
+      "id": "vn-028730",
+      "prefix": "028730",
+      "category": "voip_hcm_028",
+      "region": "TP.HCM",
+      "title": "VoIP TP.HCM (028730)",
+      "domesticLength": 11,
+      "estimatedCount": 100000,
+      "riskLevel": "safe_targeted",
+      "isBaseline": false,
+      "description": "Đầu số tổng đài VoIP phổ biến tại TP.HCM thường gọi bất động sản, tài chính, mời vay. Chỉ chiếm 100.000 số (an toàn mục tiêu): rủi ro chặn nhầm thấp, lưu ý whitelist tổng đài ngân hàng/shipper nếu trùng dải."
+    },
+    {
+      "id": "vn-028888",
+      "prefix": "028888",
+      "category": "voip_hcm_028",
+      "region": "TP.HCM",
+      "title": "Tổng đài ảo TP.HCM (028888)",
+      "domesticLength": 11,
+      "estimatedCount": 100000,
+      "riskLevel": "safe_targeted",
+      "isBaseline": false,
+      "description": "Dải số VoIP TP.HCM hay dùng cho tổng đài tiếp thị và nhắc hẹn tự động. Chỉ chiếm 100.000 số (an toàn mục tiêu): rủi ro chặn nhầm thấp đối với số liên hệ thông thường."
+    },
+    {
+      "id": "vn-028999",
+      "prefix": "028999",
+      "category": "voip_hcm_028",
+      "region": "TP.HCM",
+      "title": "VoIP TP.HCM (028999)",
+      "domesticLength": 11,
+      "estimatedCount": 100000,
+      "riskLevel": "safe_targeted",
+      "isBaseline": false,
+      "description": "Đầu số cố định/VoIP khu vực TP.HCM thường xuyên gọi quảng cáo tự động. Chỉ chiếm 100.000 số (an toàn mục tiêu): rủi ro chặn nhầm thấp."
+    },
+    {
+      "id": "vn-022573",
+      "prefix": "022573",
+      "category": "voip_north_022",
+      "region": "Hải Phòng",
+      "title": "VoIP Hải Phòng (022573)",
+      "domesticLength": 11,
+      "estimatedCount": 100000,
+      "riskLevel": "safe_targeted",
+      "isBaseline": false,
+      "description": "Đầu số VoIP/tổng đài khu vực Hải Phòng hay dùng tiếp thị và gọi tự động. Chỉ chiếm 100.000 số (an toàn mục tiêu): ít ảnh hưởng tới thuê bao cố định truyền thống, rủi ro chặn nhầm thấp."
+    },
+    {
+      "id": "vn-022273",
+      "prefix": "022273",
+      "category": "voip_north_022",
+      "region": "Bắc Ninh",
+      "title": "VoIP Bắc Ninh (022273)",
+      "domesticLength": 11,
+      "estimatedCount": 100000,
+      "riskLevel": "safe_targeted",
+      "isBaseline": false,
+      "description": "Đầu số VoIP/tổng đài khu vực Bắc Ninh thường gọi quảng cáo, mời dịch vụ. Chỉ chiếm 100.000 số (an toàn mục tiêu): rủi ro chặn nhầm thấp."
+    },
+    {
+      "id": "vn-025889",
+      "prefix": "025889",
+      "category": "voip_central_025_023",
+      "region": "Khánh Hòa",
+      "title": "Cố định / VoIP Khánh Hòa (025889)",
+      "domesticLength": 11,
+      "estimatedCount": 100000,
+      "riskLevel": "safe_targeted",
+      "isBaseline": true,
+      "description": "Đầu số nền tảng của người dùng tại Khánh Hòa thường gặp từ tổng đài gọi ra/telesale. Chỉ chiếm 100.000 số (an toàn mục tiêu): rủi ro chặn nhầm thấp với các số cố định địa phương khác."
+    },
+    {
+      "id": "vn-023673",
+      "prefix": "023673",
+      "category": "voip_central_025_023",
+      "region": "Đà Nẵng",
+      "title": "VoIP Đà Nẵng (023673)",
+      "domesticLength": 11,
+      "estimatedCount": 100000,
+      "riskLevel": "safe_targeted",
+      "isBaseline": false,
+      "description": "Đầu số SIP/VoIP tại Đà Nẵng hay dùng cho tổng đài gọi ra, quảng cáo du lịch và bất động sản. Chỉ chiếm 100.000 số (an toàn mục tiêu): rủi ro chặn nhầm thấp."
+    },
+    {
+      "id": "vn-023688",
+      "prefix": "023688",
+      "category": "voip_central_025_023",
+      "region": "Đà Nẵng",
+      "title": "Tổng đài ảo Đà Nẵng (023688)",
+      "domesticLength": 11,
+      "estimatedCount": 100000,
+      "riskLevel": "safe_targeted",
+      "isBaseline": false,
+      "description": "Đầu số VoIP khu vực Đà Nẵng thường xuất hiện ở các tổng đài bán hàng và tiếp thị tự động. Chỉ chiếm 100.000 số (an toàn mục tiêu): rủi ro chặn nhầm thấp."
+    },
+    {
+      "id": "vn-0598",
+      "prefix": "0598",
+      "category": "mobile_gmobile_059",
+      "region": "Gmobile",
+      "title": "Di động Gmobile (0598)",
+      "domesticLength": 10,
+      "estimatedCount": 1000000,
+      "riskLevel": "moderate_range",
+      "isBaseline": false,
+      "description": "Dải số di động Gmobile (10 chữ số) hay xuất hiện SIM rác spam, lừa đảo hoặc gọi nhá máy. Chiếm 1.000.000 số (mức trung bình): có rủi ro chặn nhầm người dùng Gmobile thật trong dải 0598 nếu không có trong danh bạ/whitelist."
+    },
+    {
+      "id": "vn-0599",
+      "prefix": "0599",
+      "category": "mobile_gmobile_059",
+      "region": "Gmobile",
+      "title": "Di động Gmobile (0599)",
+      "domesticLength": 10,
+      "estimatedCount": 1000000,
+      "riskLevel": "moderate_range",
+      "isBaseline": false,
+      "description": "Dải số di động Gmobile (10 chữ số) thường gặp trong các cuộc gọi rác, quảng cáo dịch vụ. Chiếm 1.000.000 số (mức trung bình): có thể chặn nhầm thuê bao Gmobile hợp lệ dùng đầu 0599."
+    },
+    {
+      "id": "vn-059",
+      "prefix": "059",
+      "category": "mobile_gmobile_059",
+      "region": "Gmobile",
+      "title": "Toàn dải Gmobile (059 - Cảnh báo dải rộng 3 chữ số)",
+      "domesticLength": 10,
+      "estimatedCount": 10000000,
+      "riskLevel": "broad_warning",
+      "isBaseline": false,
+      "description": "CẢNH BÁO DẢI RỘNG (3 chữ số): Chặn toàn bộ đầu số di động Gmobile 059 chiếm tới 10.000.000 / 12.000.000 số (5/6 kênh CallKit). Rủi ro chặn nhầm RẤT CAO với mọi thuê bao Gmobile hợp lệ và sẽ vượt ngưỡng 12.000.000 nếu ghép chung với bộ quy tắc nền; nên ưu tiên chọn dải hẹp 0598 hoặc 0599."
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+# VNSpamShield — Chặn cuộc gọi rác theo đầu số cho iPhone
+
+**VNSpamShield** là ứng dụng iOS chặn cuộc gọi rác theo dải đầu số Việt Nam, hoạt động hoàn toàn offline thông qua **CallKit (`CXCallDirectoryProvider`)**, tối ưu riêng cho **Windows + Free Apple ID + Sideloadly / SideStore** (không yêu cầu tài khoản Apple Developer trả phí 99 USD/năm).
+
+---
+
+## Tính năng nổi bật
+
+- **Chặn theo đầu số với sức chứa 12.000.000 số**: Kiến trúc **PA 1A** dùng 6 CallKit Call Directory Extensions (`VNSpamShieldExt1`..`VNSpamShieldExt6`), mỗi kênh tối đa 2.000.000 số.
+- **Vừa khít giới hạn Free Apple ID**: 1 app chính + 6 extensions = **7 App IDs**, nằm gọn trong ngưỡng **10 App IDs / 7 ngày** của tài khoản Apple ID miễn phí (không dùng App Groups entitlement).
+- **Nạp sẵn 5 đầu số spam mặc định (4.100.000 số)**: Sẵn sàng chặn ngay sau khi cài và bật 6 kênh.
+- **Hỗ trợ nhập linh hoạt & kiểm tra tức thì**: Hỗ trợ `0...`, `+84...`, `84...`, wildcard đuôi (`02473xxxxxx`, `024 89** ****`), nhập hàng loạt, danh sách gợi ý đầu số Việt Nam, **Danh sách Ngoại lệ (Whitelist)** và công cụ **Kiểm tra & Ngoại lệ** ngay trong app.
+- **Chống tràn RAM (OOM) trong CallKit Extension**: Nạp tuần tự từng số kết hợp `autoreleasepool` theo lô 10.000 số để chạy mượt dưới giới hạn bộ nhớ khắt khe của iOS.
+- **Build `.ipa` tự động miễn phí từ Windows**: Chỉ cần push lên GitHub để GitHub Actions (`macos-latest`) biên dịch, chạy unit test trên iOS Simulator và xuất `VNSpamShield-Unsigned.ipa`.
+
+---
+
+## Đầu số spam tích hợp sẵn (`Config/default_rules.json`)
+
+| Đầu số | Vùng / Nhà mạng | Dải E.164 | Số lượng |
+| :--- | :--- | :--- | ---: |
+| `02489` | Cố định Hà Nội (11 số) | `+84 2489 000000` – `+84 2489 999999` | 1.000.000 |
+| `02889` | Cố định TP.HCM (11 số) | `+84 2889 000000` – `+84 2889 999999` | 1.000.000 |
+| `025889` | Cố định Khánh Hòa (11 số) | `+84 25889 00000` – `+84 25889 99999` | 100.000 |
+| `02883` | Cố định TP.HCM (11 số) | `+84 2883 000000` – `+84 2883 999999` | 1.000.000 |
+| `02499` | Cố định Hà Nội (11 số) | `+84 2499 000000` – `+84 2499 999999` | 1.000.000 |
+| **Tổng** | **5 đầu số mặc định** | **Chiếm ~34,2% sức chứa 12 triệu số** | **4.100.000** |
+
+---
+
+## Kiến trúc hệ thống (PA 1A)
+
+```mermaid
+flowchart TD
+    App["VNSpamShield App (com.vnspamshield.app)<br/>SwiftUI + LocalSyncServer (127.0.0.1:48921)"]
+    Engine["Shared Engine<br/>VNPhoneParser · RangePartitioner · SnapshotStore"]
+    DefaultJSON["Config/default_rules.json<br/>(nhúng sẵn trong App & 6 Extensions)"]
+
+    App --> Engine
+    DefaultJSON --> App
+    DefaultJSON --> Ext1 & Ext2 & Ext3 & Ext4 & Ext5 & Ext6
+
+    subgraph CallKit["6 CallKit Extensions — Tổng 12.000.000 số (7 App IDs tổng)"]
+        Ext1["Kênh 1 (VNSpamShieldExt1)<br/>0 .. 2.000.000 số"]
+        Ext2["Kênh 2 (VNSpamShieldExt2)<br/>0 .. 2.000.000 số"]
+        Ext3["Kênh 3 (VNSpamShieldExt3)<br/>0 .. 2.000.000 số"]
+        Ext4["Kênh 4 (VNSpamShieldExt4)<br/>0 .. 2.000.000 số"]
+        Ext5["Kênh 5 (VNSpamShieldExt5)<br/>0 .. 2.000.000 số"]
+        Ext6["Kênh 6 (VNSpamShieldExt6)<br/>0 .. 2.000.000 số"]
+    end
+
+    App -. "Tier 2: HTTP 127.0.0.1:48921" .-> Ext1 & Ext2 & Ext3 & Ext4 & Ext5 & Ext6
+```
+
+### Bảng thông số kiến trúc
+
+| Thành phần | Chi tiết |
+| :--- | :--- |
+| **Phương án** | PA 1A (6 CallKit Call Directory Extensions, không App Groups) |
+| **App chính** | `com.vnspamshield.app` (1 App ID) |
+| **6 Extensions** | `com.vnspamshield.app.ext1` .. `ext6` (`VNSpamShield - Kênh 1` .. `Kênh 6`, 6 App IDs) |
+| **Sức chứa mỗi kênh** | Mặc định `2.000.000` số/kênh (có thể chọn Safe Mode `1.000.000` / `1.500.000` trong **Kênh & Cài đặt**) |
+| **Phát hiện Extension** | Quét động `Bundle.main.builtInPlugInsURL` (tự thích ứng khi Sideloadly đổi Bundle ID) |
+| **Thứ tự đồng bộ (4 tầng)** | 1. App Group (nếu Paid Dev) → 2. Local HTTP Bridge (`127.0.0.1:48921`) → 3. Cache Extension (`Application Support`) → 4. `default_rules.json` đóng gói sẵn (ưu tiên `updatedAt`/`revision` mới nhất) |
+| **Deployment Target** | iOS 16.0+ · Swift 5.9 (tương thích iPhone 12 Pro Max / iOS 27) |
+
+---
+
+## Cấu trúc thư mục
+
+| Đường dẫn | Vai trò |
+| :--- | :--- |
+| `project.yml` | Đặc tả XcodeGen sinh `VNSpamShield.xcodeproj` gồm 8 targets (App + 6 Extensions + Tests) |
+| `Config/default_rules.json` | Cấu hình đầu số mặc định (`schemaVersion`, `revision`, `updatedAt` UTC chuẩn ISO8601, `rules`, `whitelist`) |
+| `Shared/` | Engine thuần `Foundation` (`Models.swift`, `PhoneRangeEngine.swift`, `SnapshotStore.swift`) dùng chung cho App, Extension & Tests |
+| `App/` | Giao diện SwiftUI (`VNSpamShieldApp.swift`, `ContentView.swift`, `RulesView.swift`, `WhitelistAndTestView.swift`, `SettingsView.swift`), `ExtensionDiscovery.swift`, `LocalSyncServer.swift`, `SpamShieldViewModel.swift` |
+| `CallDirectoryExtension/` | `CallDirectoryHandler.swift` (`VNCallDirectoryHandler`) đọc 4-Tier Waterfall và stream số theo lô `autoreleasepool` |
+| `Extensions/Ext1..Ext6/` | `Info.plist` gán `VNShardIndex` (`0..5`) và tên hiển thị `VNSpamShield - Kênh 1..6` |
+| `Tests/` | Bộ unit test `XCTest` kiểm tra parser, gộp dãy, trừ whitelist, chia shard và giải mã JSON |
+| `scripts/update_default_rules.py` | CLI Python cập nhật `Config/default_rules.json` từ danh sách đầu số / whitelist |
+| `scripts/generate_icon.py` | Script Python tạo `AppIcon-1024.png` cho `Resources/Assets.xcassets` |
+| `.github/workflows/build-ipa.yml` | GitHub Actions tự động test trên iOS Simulator và build `VNSpamShield-Unsigned.ipa` |
+| `.gitlab-ci.yml` | GitLab CI kiểm tra `Config/default_rules.json` ở stage `validate` + job `macos` tùy chọn |
+
+---
+
+## Cập nhật nhanh đầu số qua CLI (trên Windows hoặc CI)
+
+```bash
+python scripts/update_default_rules.py \
+  --config Config/default_rules.json \
+  --prefixes "02489, 02889, 025889, 02883, 02499, 059" \
+  --whitelist "02489123456"
+```
+
+---
+
+## Tài liệu hướng dẫn
+
+- **Cài đặt chi tiết trên Windows + Free Apple ID + iPhone 12 Pro Max**: Xem [HUONG_DAN_CAI_DAT.md](HUONG_DAN_CAI_DAT.md)
+- **Tóm tắt ngữ cảnh thiết kế & lịch sử quyết định dự án**: Xem [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md)

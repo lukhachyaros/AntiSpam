@@ -1,0 +1,204 @@
+name: Build VNSpamShield Unsigned IPA
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      custom_prefixes:
+        description: "Danh sách đầu số chặn tùy chọn (vd: 02489,02889,059)"
+        required: false
+        default: ""
+        type: string
+      custom_whitelist:
+        description: "Danh sách số ngoại lệ tùy chọn"
+        required: false
+        default: ""
+        type: string
+
+jobs:
+  build:
+    name: Build & Test VNSpamShield (iOS Unsigned IPA)
+    runs-on: macos-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          fi
+          xcodegen --version
+          xcodebuild -version
+
+      - name: Update Config/default_rules.json (optional workflow_dispatch override)
+        if: ${{ github.event_name == 'workflow_dispatch' && (inputs.custom_prefixes != '' || inputs.custom_whitelist != '') }}
+        env:
+          CUSTOM_PREFIXES: ${{ inputs.custom_prefixes }}
+          CUSTOM_WHITELIST: ${{ inputs.custom_whitelist }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import subprocess
+          import sys
+
+          cmd = [
+              sys.executable,
+              "scripts/update_default_rules.py",
+              "--config",
+              "Config/default_rules.json",
+          ]
+          prefixes = os.environ.get("CUSTOM_PREFIXES", "").strip()
+          whitelist = os.environ.get("CUSTOM_WHITELIST", "").strip()
+          if prefixes:
+              cmd.extend(["--prefixes", prefixes])
+          if whitelist:
+              cmd.extend(["--whitelist", whitelist])
+
+          subprocess.run(cmd, check=True)
+          PY
+
+      - name: Validate Config/default_rules.json
+        run: |
+          python3 - <<'PY'
+          import json
+          import re
+          from pathlib import Path
+
+          cfg_path = Path("Config/default_rules.json")
+          data = json.loads(cfg_path.read_text(encoding="utf-8"))
+          ts_re = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+          assert ts_re.match(data["updatedAt"]), f"Invalid updatedAt: {data['updatedAt']}"
+          for rule in data.get("rules", []):
+              assert ts_re.match(rule["createdAt"]), f"Invalid createdAt: {rule['createdAt']}"
+          print(
+              f"Validated Config/default_rules.json: revision={data['revision']}, "
+              f"updatedAt={data['updatedAt']}, rules={len(data.get('rules', []))}, "
+              f"whitelist={len(data.get('whitelist', []))}"
+          )
+          PY
+
+      - name: Generate Xcode project from project.yml
+        run: |
+          test -f project.yml
+          xcodegen generate --spec project.yml
+          test -d VNSpamShield.xcodeproj
+
+      - name: Select latest available iPhone Simulator
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+          import sys
+
+          raw = subprocess.check_output(
+              ["xcrun", "simctl", "list", "devices", "available", "-j"],
+              text=True,
+          )
+          payload = json.loads(raw)
+          devices_map = payload.get("devices", {})
+
+          candidates = []
+          for runtime_key, devices in devices_map.items():
+              m = re.search(r"iOS[- .](\d+)(?:[- .](\d+))?(?:[- .](\d+))?", runtime_key)
+              if not m:
+                  continue
+              version = (
+                  int(m.group(1)),
+                  int(m.group(2) or 0),
+                  int(m.group(3) or 0),
+              )
+              if version < (16, 0, 0):
+                  continue
+              for dev in devices:
+                  if dev.get("isAvailable") is not True:
+                      continue
+                  name = dev.get("name", "")
+                  udid = dev.get("udid", "")
+                  if "iPhone" in name and udid:
+                      candidates.append((version, dev.get("state") == "Booted", name, runtime_key, udid))
+
+          if not candidates:
+              print("No available iPhone Simulator runtime >= iOS 16.0 found.", file=sys.stderr)
+              sys.exit(1)
+
+          candidates.sort(key=lambda item: (item[0], item[1], item[2]), reverse=True)
+          version, _, name, runtime_key, udid = candidates[0]
+          print(f"Selected simulator: {name} ({runtime_key}) -> {udid}")
+
+          github_env = os.environ.get("GITHUB_ENV")
+          if github_env:
+              with open(github_env, "a", encoding="utf-8") as fh:
+                  fh.write(f"SIM_UDID={udid}\n")
+                  fh.write(f"SIM_NAME={name}\n")
+          PY
+
+      - name: Run unit tests on iOS Simulator
+        run: |
+          echo "Running VNSpamShieldTests on ${SIM_NAME} (${SIM_UDID})"
+          xcodebuild test \
+            -project VNSpamShield.xcodeproj \
+            -scheme VNSpamShield \
+            -destination "platform=iOS Simulator,id=$SIM_UDID" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Build unsigned Release app bundle for iOS (iphoneos)
+        run: |
+          xcodebuild build \
+            -project VNSpamShield.xcodeproj \
+            -scheme VNSpamShield \
+            -sdk iphoneos \
+            -configuration Release \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CONFIGURATION_BUILD_DIR="$GITHUB_WORKSPACE/build/Release-iphoneos"
+
+      - name: Verify embedded extensions & package VNSpamShield-Unsigned.ipa
+        run: |
+          APP_DIR="$GITHUB_WORKSPACE/build/Release-iphoneos/VNSpamShield.app"
+          test -d "$APP_DIR" || { echo "Missing $APP_DIR"; exit 1; }
+          test -f "$APP_DIR/default_rules.json" || { echo "Missing $APP_DIR/default_rules.json"; exit 1; }
+
+          PLUGINS_DIR="$APP_DIR/PlugIns"
+          test -d "$PLUGINS_DIR" || { echo "Missing $PLUGINS_DIR"; exit 1; }
+
+          EXT_COUNT=0
+          for i in 1 2 3 4 5 6; do
+            EXT_BUNDLE="$PLUGINS_DIR/VNSpamShieldExt${i}.appex"
+            test -d "$EXT_BUNDLE" || { echo "Missing extension bundle: $EXT_BUNDLE"; exit 1; }
+            test -f "$EXT_BUNDLE/default_rules.json" || { echo "Missing default_rules.json inside $EXT_BUNDLE"; exit 1; }
+            EXT_COUNT=$((EXT_COUNT + 1))
+          done
+
+          echo "=== Bundle Verification Summary ==="
+          echo "App bundle: $APP_DIR"
+          echo "Verified embedded CallKit extensions: $EXT_COUNT/6"
+          ls -lh "$APP_DIR/default_rules.json"
+          ls -ld "$PLUGINS_DIR"/VNSpamShieldExt*.appex
+
+          rm -rf "$GITHUB_WORKSPACE/Payload" "$GITHUB_WORKSPACE/VNSpamShield-Unsigned.ipa"
+          mkdir -p "$GITHUB_WORKSPACE/Payload"
+          cp -R "$APP_DIR" "$GITHUB_WORKSPACE/Payload/VNSpamShield.app"
+
+          cd "$GITHUB_WORKSPACE"
+          zip -r -y -q VNSpamShield-Unsigned.ipa Payload
+
+          echo "Packaged IPA:"
+          ls -lh "$GITHUB_WORKSPACE/VNSpamShield-Unsigned.ipa"
+
+      - name: Upload VNSpamShield-Unsigned.ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: VNSpamShield-Unsigned
+          path: VNSpamShield-Unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30

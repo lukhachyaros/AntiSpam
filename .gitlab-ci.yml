@@ -1,0 +1,135 @@
+# GitLab CI/CD configuration for VNSpamShield
+#
+# Lưu ý về build file .ipa miễn phí:
+# - GitLab SaaS miễn phí mặc định không cung cấp shared macOS runner (trừ khi bạn tự gắn
+#   self-hosted Mac runner có tag `macos`).
+# - Để build file `VNSpamShield-Unsigned.ipa` hoàn toàn miễn phí trên cloud từ Windows,
+#   hãy push hoặc mirror repo lên GitHub để dùng workflow `.github/workflows/build-ipa.yml`
+#   chạy trên `macos-latest`.
+# - Pipeline GitLab này luôn tự động chạy stage `validate` trên runner Linux/Docker thông thường,
+#   và cung cấp thêm job thủ công `build_ios_ipa` nếu bạn có Mac runner nội bộ gắn tag `macos`.
+
+stages:
+  - validate
+  - build
+
+validate_project:
+  stage: validate
+  image: python:3.11-slim
+  script:
+    - python3 -m py_compile scripts/update_default_rules.py
+    - python3 scripts/update_default_rules.py --help
+    - |
+      python3 - <<'PY'
+      import json
+      import re
+      import uuid
+      from pathlib import Path
+
+      cfg_path = Path("Config/default_rules.json")
+      assert cfg_path.is_file(), "Thiếu Config/default_rules.json"
+      data = json.loads(cfg_path.read_text(encoding="utf-8"))
+
+      ts_re = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+      assert isinstance(data.get("schemaVersion"), int), "schemaVersion phải là int"
+      assert isinstance(data.get("revision"), int), "revision phải là int"
+      assert ts_re.match(data.get("updatedAt", "")), f"updatedAt sai định dạng ISO8601 UTC: {data.get('updatedAt')}"
+
+      max_per_shard = data.get("maxEntriesPerShard")
+      assert isinstance(max_per_shard, int) and 100_000 <= max_per_shard <= 2_000_000, (
+          f"maxEntriesPerShard không hợp lệ: {max_per_shard}"
+      )
+
+      rules = data.get("rules", [])
+      assert isinstance(rules, list) and len(rules) > 0, "rules không được rỗng"
+      for rule in rules:
+          uuid.UUID(rule["id"])
+          assert rule.get("rawInput"), "rawInput không được rỗng"
+          assert ts_re.match(rule.get("createdAt", "")), f"createdAt sai định dạng: {rule.get('createdAt')}"
+
+      whitelist = data.get("whitelist", [])
+      assert isinstance(whitelist, list), "whitelist phải là mảng"
+      for entry in whitelist:
+          uuid.UUID(entry["id"])
+          assert entry.get("rawNumber"), "whitelist rawNumber không được rỗng"
+
+      print(
+          f"Config/default_rules.json hợp lệ: revision={data['revision']}, "
+          f"rules={len(rules)}, whitelist={len(whitelist)}, maxEntriesPerShard={max_per_shard}"
+      )
+      PY
+    - |
+      if [ -f scripts/verify_project.py ]; then
+        python3 -m pip install --no-cache-dir pyyaml
+        python3 scripts/verify_project.py
+      else
+        echo "scripts/verify_project.py chưa có trong repo, bỏ qua bước kiểm tra mở rộng."
+      fi
+
+build_ios_ipa:
+  stage: build
+  tags:
+    - macos
+  when: manual
+  allow_failure: true
+  variables:
+    CUSTOM_PREFIXES: ""
+    CUSTOM_WHITELIST: ""
+  script:
+    - |
+      python3 - <<'PY'
+      import os, subprocess, sys
+      prefixes = os.environ.get("CUSTOM_PREFIXES", "").strip()
+      whitelist = os.environ.get("CUSTOM_WHITELIST", "").strip()
+      if prefixes or whitelist:
+          cmd = [sys.executable, "scripts/update_default_rules.py", "--config", "Config/default_rules.json"]
+          if prefixes:
+              cmd.extend(["--prefixes", prefixes])
+          if whitelist:
+              cmd.extend(["--whitelist", whitelist])
+          subprocess.run(cmd, check=True)
+      PY
+    - |
+      if ! command -v xcodegen >/dev/null 2>&1; then
+        HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+      fi
+    - xcodegen generate --spec project.yml
+    - |
+      SIM_UDID=$(python3 - <<'PY'
+      import json, re, subprocess, sys
+      raw = subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"], text=True)
+      devices_map = json.loads(raw).get("devices", {})
+      candidates = []
+      for runtime_key, devices in devices_map.items():
+          m = re.search(r"iOS[- .](\d+)(?:[- .](\d+))?(?:[- .](\d+))?", runtime_key)
+          if not m:
+              continue
+          ver = (int(m.group(1)), int(m.group(2) or 0), int(m.group(3) or 0))
+          if ver < (16, 0, 0):
+              continue
+          for dev in devices:
+              if dev.get("isAvailable") is True and "iPhone" in dev.get("name", "") and dev.get("udid"):
+                  candidates.append((ver, dev.get("state") == "Booted", dev["name"], dev["udid"]))
+      if not candidates:
+          sys.exit(1)
+      candidates.sort(reverse=True)
+      print(candidates[0][3])
+      PY
+      )
+    - xcodebuild test -project VNSpamShield.xcodeproj -scheme VNSpamShield -destination "platform=iOS Simulator,id=$SIM_UDID" CODE_SIGNING_ALLOWED=NO
+    - xcodebuild build -project VNSpamShield.xcodeproj -scheme VNSpamShield -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CONFIGURATION_BUILD_DIR="$CI_PROJECT_DIR/build/Release-iphoneos"
+    - |
+      APP_DIR="$CI_PROJECT_DIR/build/Release-iphoneos/VNSpamShield.app"
+      test -f "$APP_DIR/default_rules.json"
+      for i in 1 2 3 4 5 6; do
+        test -f "$APP_DIR/PlugIns/VNSpamShieldExt${i}.appex/default_rules.json"
+      done
+      rm -rf "$CI_PROJECT_DIR/Payload" "$CI_PROJECT_DIR/VNSpamShield-Unsigned.ipa"
+      mkdir -p "$CI_PROJECT_DIR/Payload"
+      cp -R "$APP_DIR" "$CI_PROJECT_DIR/Payload/VNSpamShield.app"
+      zip -r -y -q VNSpamShield-Unsigned.ipa Payload
+  artifacts:
+    name: "VNSpamShield-Unsigned-$CI_COMMIT_SHORT_SHA"
+    paths:
+      - VNSpamShield-Unsigned.ipa
+    expire_in: 30 days
