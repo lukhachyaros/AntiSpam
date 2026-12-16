@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       custom_prefixes:
-        description: "Danh sách đầu số chặn tùy chọn (vd: 02489,02889,059)"
+        description: "Danh sách đầu số chặn tùy chọn (vd: 02489,02889,025889,02883,02499,0598)"
         required: false
         default: ""
         type: string
@@ -24,6 +24,8 @@ jobs:
     name: Build & Test VNSpamShield (iOS Unsigned IPA)
     runs-on: macos-latest
     timeout-minutes: 30
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout repository
@@ -57,14 +59,14 @@ jobs:
           prefixes = os.environ.get("CUSTOM_PREFIXES", "").strip()
           whitelist = os.environ.get("CUSTOM_WHITELIST", "").strip()
           if prefixes:
-              cmd.extend(["--prefixes", prefixes])
+              cmd.append(f"--prefixes={prefixes}")
           if whitelist:
-              cmd.extend(["--whitelist", whitelist])
+              cmd.append(f"--whitelist={whitelist}")
 
           subprocess.run(cmd, check=True)
           PY
 
-      - name: Validate Config/default_rules.json
+      - name: Validate Config/default_rules.json & Run Sharding Benchmark
         run: |
           python3 - <<'PY'
           import json
@@ -83,6 +85,7 @@ jobs:
               f"whitelist={len(data.get('whitelist', []))}"
           )
           PY
+          python3 scripts/benchmark_sharding.py
 
       - name: Generate Xcode project from project.yml
         run: |
@@ -202,3 +205,18 @@ jobs:
           path: VNSpamShield-Unsigned.ipa
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish VNSpamShield-Unsigned.ipa to GitHub Release
+        if: ${{ github.event_name != 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="latest-ipa"
+          TITLE="VNSpamShield Unsigned IPA (Build #${GITHUB_RUN_NUMBER})"
+          NOTES="Bản build tự động từ commit ${GITHUB_SHA}. Tải trực tiếp VNSpamShield-Unsigned.ipa bên dưới và cài vào iPhone bằng Sideloadly (lưu ý KHÔNG tích xóa App Extensions)."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" VNSpamShield-Unsigned.ipa --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" --latest
+          else
+            gh release create "$TAG" VNSpamShield-Unsigned.ipa --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES" --latest
+          fi

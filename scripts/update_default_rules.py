@@ -139,7 +139,7 @@ def deterministic_uuid(kind: str, key: str) -> str:
 
 
 def _strip_formatting(raw: str) -> str:
-    return re.sub(r"[\s\-.()]", "", raw.strip())
+    return re.sub(r"[\s\-.\(\)\u00a0\u200b\u200e\u200f\u202a\u202c\u202f\ufeff]", "", raw.strip())
 
 
 def normalize_prefix(raw_token: str) -> str | None:
@@ -208,18 +208,25 @@ def normalize_single_number(raw_token: str) -> tuple[str, str] | None:
 
     if cleaned.startswith("+84"):
         rest = cleaned[3:]
-    elif cleaned.startswith("84") and len(cleaned) >= 10:
+    elif cleaned.startswith("84") and len(cleaned) >= 9:
         rest = cleaned[2:]
     elif cleaned.startswith("0"):
         rest = cleaned[1:]
+    elif cleaned.startswith(("1800", "1900")):
+        rest = cleaned
     else:
         return None
 
-    if not rest or rest.startswith("0") or not rest.isdigit():
+    if not rest or rest.startswith("0") or not (rest.isascii() and rest.isdigit()):
         return None
 
+    if rest.startswith(("1800", "1900")):
+        if not (8 <= len(rest) <= 11):
+            return None
+        return rest, "84" + rest
+
     e164 = "84" + rest
-    if not (10 <= len(e164) <= 12):
+    if not (9 <= len(e164) <= 14):
         return None
 
     domestic = "0" + rest

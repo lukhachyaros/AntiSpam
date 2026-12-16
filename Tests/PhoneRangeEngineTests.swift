@@ -561,6 +561,69 @@ final class PhoneRangeEngineTests: XCTestCase {
         XCTAssertEqual(SnapshotStore.pickNewest(tieA, tieB), tieA)
     }
 
+    // MARK: - 9. P2 Remediation: 052 Vietnamobile, Unicode Whitespace, Hotlines & Custom Lengths
+
+    func testVietnamobile052UnicodeWhitespaceAndHotlineNormalization() {
+        let parsed052 = VNPhoneParser.parsePrefix("052")
+        XCTAssertTrue(parsed052.isValid)
+        XCTAssertEqual(parsed052.regionLabel, "Di động Vietnamobile")
+        XCTAssertEqual(parsed052.totalDomesticDigits, 10)
+        XCTAssertEqual(parsed052.range, PhoneRange(start: 84_520_000_000, end: 84_529_999_999))
+
+        XCTAssertEqual(
+            VNPhoneParser.normalizeSingleNumber("\u{202A}+84\u{00A0}24\u{00A0}8912\u{00A0}3456\u{202C}"),
+            842_489_123_456
+        )
+        let nbspWildcard = VNPhoneParser.parsePrefix("024\u{00A0}89**")
+        XCTAssertTrue(nbspWildcard.isValid)
+        XCTAssertEqual(nbspWildcard.normalizedPrefix, "02489")
+
+        XCTAssertEqual(VNPhoneParser.normalizeSingleNumber("19001000"), 8_419_001_000)
+        XCTAssertEqual(VNPhoneParser.normalizeSingleNumber("1800 1091"), 8_418_001_091)
+        XCTAssertEqual(VNPhoneParser.normalizeSingleNumber("+84 1900 123456"), 841_900_123_456)
+        XCTAssertNil(VNPhoneParser.normalizeSingleNumber("190012"))
+
+        let hotlineRule = PrefixRule(rawInput: "19001000")
+        let hotlineSnapshot = BlockingSnapshot(rules: [hotlineRule])
+        if case let .blocked(matchingRules, shardIndex, normalizedE164) = RangePartitioner.evaluateNumber(
+            "1900 1000",
+            snapshot: hotlineSnapshot,
+            totalShards: 6
+        ) {
+            XCTAssertEqual(matchingRules, [hotlineRule])
+            XCTAssertEqual(shardIndex, 0)
+            XCTAssertEqual(normalizedE164, 8_419_001_000)
+        } else {
+            XCTFail("Expected 1900 1000 to be blocked")
+        }
+
+        let customLengthRule = PrefixRule(rawInput: "02489", customDomesticLength: 8)
+        let customBlockedSnapshot = BlockingSnapshot(rules: [customLengthRule], whitelist: [])
+        if case let .blocked(_, _, normalizedE164) = RangePartitioner.evaluateNumber(
+            "02489123",
+            snapshot: customBlockedSnapshot,
+            totalShards: 6
+        ) {
+            XCTAssertEqual(normalizedE164, 842_489_123)
+        } else {
+            XCTFail("Expected custom length 8 number 02489123 to be blocked")
+        }
+
+        let customWhitelistedSnapshot = BlockingSnapshot(
+            rules: [customLengthRule],
+            whitelist: [WhitelistEntry(rawNumber: "02489123", note: "Custom length exception")]
+        )
+        if case let .whitelisted(_, normalizedE164) = RangePartitioner.evaluateNumber(
+            "02489123",
+            snapshot: customWhitelistedSnapshot,
+            totalShards: 6
+        ) {
+            XCTAssertEqual(normalizedE164, 842_489_123)
+        } else {
+            XCTFail("Expected custom length 8 number 02489123 to be whitelisted")
+        }
+    }
+
     // MARK: - Helpers
 
     private func assertStrictAscendingAndDisjoint(

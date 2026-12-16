@@ -1,17 +1,20 @@
 ﻿<#
 .SYNOPSIS
     Initialize/verify the VNSpamShield git repository, check for forbidden build/sensitive
-    artifacts, configure the 'origin' remote, commit changes, and push to GitHub so
-    GitHub Actions builds VNSpamShield-Unsigned.ipa.
+    artifacts, configure the target remote (default: 'origin'), commit changes, and push to
+    GitHub so GitHub Actions builds VNSpamShield-Unsigned.ipa.
 
 .DESCRIPTION
     Kiem tra va khoi tao git repository tai thu muc goc du an, xac minh khong co file
-    nhay cam hoac build artifact (*.ipa, build/, DerivedData/), cau hinh remote 'origin',
+    nhay cam hoac build artifact (*.ipa, build/, DerivedData/), cau hinh remote (mac dinh 'origin'),
     commit thay doi va push len GitHub de GitHub Actions tu dong build file .ipa.
 
 .PARAMETER RemoteUrl
     GitHub repository URL (e.g. https://github.com/<username>/VNSpamShield.git).
-    Optional if remote 'origin' is already configured.
+    Optional if the target remote is already configured.
+
+.PARAMETER RemoteName
+    Git remote name to use (default: origin; pass e.g. 'github' to preserve an existing GitLab 'origin').
 
 .PARAMETER Branch
     Target branch to push (default: main). Note: GitHub Actions triggers on 'main' and 'master'.
@@ -26,7 +29,7 @@
     .\scripts\push_to_github.ps1 -RemoteUrl "https://github.com/myuser/VNSpamShield.git" -DryRun
 
 .EXAMPLE
-    .\scripts\push_to_github.ps1 -RemoteUrl "https://github.com/myuser/VNSpamShield.git" -Branch main -CommitMessage "Initial VNSpamShield"
+    .\scripts\push_to_github.ps1 -RemoteUrl "https://github.com/myuser/VNSpamShield.git" -RemoteName github -Branch main -CommitMessage "Initial VNSpamShield"
 #>
 [CmdletBinding()]
 param(
@@ -38,6 +41,8 @@ param(
 
     [Parameter(Position = 2)]
     [string]$CommitMessage = "Update VNSpamShield rules and project",
+
+    [string]$RemoteName = "origin",
 
     [switch]$DryRun
 )
@@ -195,6 +200,9 @@ function Find-WorkspaceForbiddenItems {
             if ($entry.Name -eq ".git") {
                 continue
             }
+            if ($current -eq $RootPath -and $entry.PSIsContainer -and $entry.Name -eq "releases") {
+                continue
+            }
 
             $rel = $entry.FullName.Substring($RootPath.Length).TrimStart('\', '/') -replace '\\', '/'
             if (Test-ForbiddenRelativePath -RelativePath $rel) {
@@ -331,6 +339,12 @@ if ([string]::IsNullOrWhiteSpace($CommitMessage)) {
     exit 1
 }
 
+$RemoteName = $RemoteName.Trim()
+if ([string]::IsNullOrWhiteSpace($RemoteName) -or $RemoteName -match '\s') {
+    Write-ErrMsg "-RemoteName cannot be empty or contain whitespace / Tham so -RemoteName khong hop le."
+    exit 1
+}
+
 if ($Branch -notin @("main", "master")) {
     Write-WarnMsg ("Branch '{0}' may not auto-trigger .github/workflows/build-ipa.yml (configured for 'main' and 'master')." -f $Branch)
     Write-WarnMsg ("Nhanh '{0}' co the khong tu dong kich hoat build tren GitHub Actions (chi cau hinh 'main'/'master')." -f $Branch)
@@ -429,62 +443,62 @@ try {
         }
     }
 
-    Write-Section "3. Cau hinh Remote 'origin' / Remote Configuration"
-    $existingOrigin = ""
+    Write-Section ("3. Cau hinh Remote '{0}' / Remote Configuration" -f $RemoteName)
+    $existingRemote = ""
     if ($repoExists) {
-        $originRes = Invoke-Git -Arguments @("remote", "get-url", "origin")
+        $originRes = Invoke-Git -Arguments @("remote", "get-url", $RemoteName)
         if ($originRes.ExitCode -eq 0) {
-            $existingOrigin = $originRes.Text
+            $existingRemote = $originRes.Text
         }
     }
 
-    $effectiveRemoteUrl = $existingOrigin
+    $effectiveRemoteUrl = $existingRemote
     if (-not [string]::IsNullOrWhiteSpace($RemoteUrl)) {
         $effectiveRemoteUrl = $RemoteUrl
-        if ([string]::IsNullOrWhiteSpace($existingOrigin)) {
+        if ([string]::IsNullOrWhiteSpace($existingRemote)) {
             if ($DryRun) {
-                Write-DryRun ("Would execute: git remote add origin {0}" -f $RemoteUrl)
+                Write-DryRun ("Would execute: git remote add {0} {1}" -f $RemoteName, $RemoteUrl)
             }
             else {
-                $addRemoteRes = Invoke-Git -Arguments @("remote", "add", "origin", $RemoteUrl)
+                $addRemoteRes = Invoke-Git -Arguments @("remote", "add", $RemoteName, $RemoteUrl)
                 if ($addRemoteRes.ExitCode -ne 0) {
-                    Write-ErrMsg ("Failed to add remote 'origin': {0}" -f $addRemoteRes.Text)
+                    Write-ErrMsg ("Failed to add remote '{0}': {1}" -f $RemoteName, $addRemoteRes.Text)
                     exit 1
                 }
-                Write-Ok ("Added remote 'origin' -> {0}" -f $RemoteUrl)
+                Write-Ok ("Added remote '{0}' -> {1}" -f $RemoteName, $RemoteUrl)
             }
         }
-        elseif ($existingOrigin -ne $RemoteUrl) {
+        elseif ($existingRemote -ne $RemoteUrl) {
             if ($DryRun) {
-                Write-DryRun ("Remote 'origin' currently '{0}'. Would execute: git remote set-url origin {1}" -f $existingOrigin, $RemoteUrl)
+                Write-DryRun ("Remote '{0}' currently '{1}'. Would execute: git remote set-url {0} {2}" -f $RemoteName, $existingRemote, $RemoteUrl)
             }
             else {
-                $setUrlRes = Invoke-Git -Arguments @("remote", "set-url", "origin", $RemoteUrl)
+                $setUrlRes = Invoke-Git -Arguments @("remote", "set-url", $RemoteName, $RemoteUrl)
                 if ($setUrlRes.ExitCode -ne 0) {
-                    Write-ErrMsg ("Failed to update remote 'origin': {0}" -f $setUrlRes.Text)
+                    Write-ErrMsg ("Failed to update remote '{0}': {1}" -f $RemoteName, $setUrlRes.Text)
                     exit 1
                 }
-                Write-Ok ("Updated remote 'origin' from '{0}' to '{1}'" -f $existingOrigin, $RemoteUrl)
+                Write-Ok ("Updated remote '{0}' from '{1}' to '{2}'" -f $RemoteName, $existingRemote, $RemoteUrl)
             }
         }
         else {
-            Write-Ok ("Remote 'origin' already configured -> {0}" -f $RemoteUrl)
+            Write-Ok ("Remote '{0}' already configured -> {1}" -f $RemoteName, $RemoteUrl)
         }
     }
-    elseif (-not [string]::IsNullOrWhiteSpace($existingOrigin)) {
-        Write-Ok ("Using existing remote 'origin' -> {0}" -f $existingOrigin)
-        if ($existingOrigin -notmatch 'github\.com') {
-            Write-WarnMsg ("Existing 'origin' ({0}) does not appear to be github.com. Pass -RemoteUrl for your GitHub repository if needed." -f $existingOrigin)
+    elseif (-not [string]::IsNullOrWhiteSpace($existingRemote)) {
+        Write-Ok ("Using existing remote '{0}' -> {1}" -f $RemoteName, $existingRemote)
+        if ($existingRemote -notmatch 'github\.com') {
+            Write-WarnMsg ("Existing '{0}' ({1}) does not appear to be github.com. Pass -RemoteUrl or -RemoteName github for your GitHub repository if needed." -f $RemoteName, $existingRemote)
         }
     }
     else {
         if ($DryRun) {
-            Write-WarnMsg "No -RemoteUrl supplied and 'origin' remote is not configured yet."
+            Write-WarnMsg ("No -RemoteUrl supplied and '{0}' remote is not configured yet." -f $RemoteName)
             Write-Info 'Example for real run: .\scripts\push_to_github.ps1 -RemoteUrl "https://github.com/<user>/VNSpamShield.git"'
         }
         else {
-            Write-ErrMsg "No -RemoteUrl provided and 'origin' remote does not exist."
-            Write-ErrMsg "Chua co remote 'origin'. Hay truyen -RemoteUrl tro toi repository GitHub cua ban."
+            Write-ErrMsg ("No -RemoteUrl provided and '{0}' remote does not exist." -f $RemoteName)
+            Write-ErrMsg ("Chua co remote '{0}'. Hay truyen -RemoteUrl tro toi repository GitHub cua ban." -f $RemoteName)
             Write-Host 'Example / Vi du: .\scripts\push_to_github.ps1 -RemoteUrl "https://github.com/<user>/VNSpamShield.git"' -ForegroundColor Yellow
             exit 1
         }
@@ -502,7 +516,7 @@ try {
             Write-DryRun ("Would ensure branch '{0}' (git checkout -B {0} / git branch -M {0})" -f $Branch)
             Write-DryRun "Would execute: git add -A"
             Write-DryRun ("Would execute: git commit -m `"{0}`"" -f $CommitMessage)
-            Write-DryRun ("Would execute: git push -u origin {0}" -f $Branch)
+            Write-DryRun ("Would execute: git push -u {0} {1}" -f $RemoteName, $Branch)
         }
         else {
             $curBranchRes = Invoke-Git -Arguments @("symbolic-ref", "--short", "HEAD")
@@ -550,7 +564,7 @@ try {
                 Write-WarnMsg "No files available to create initial commit."
             }
 
-            Write-DryRun ("Would execute: git push -u origin {0}" -f $Branch)
+            Write-DryRun ("Would execute: git push -u {0} {1}" -f $RemoteName, $Branch)
         }
 
         Show-PostPushGuide -EffectiveUrl $effectiveRemoteUrl -TargetBranch $Branch
@@ -617,8 +631,8 @@ try {
         exit 1
     }
 
-    Write-Info ("Pushing to origin/{0}..." -f $Branch)
-    $pushRes = Invoke-Git -Arguments @("push", "-u", "origin", $Branch)
+    Write-Info ("Pushing to {0}/{1}..." -f $RemoteName, $Branch)
+    $pushRes = Invoke-Git -Arguments @("push", "-u", $RemoteName, $Branch)
     if ($pushRes.ExitCode -ne 0) {
         Write-ErrMsg ("git push failed (exit {0}):" -f $pushRes.ExitCode)
         if (-not [string]::IsNullOrWhiteSpace($pushRes.Text)) {
@@ -627,11 +641,11 @@ try {
         Write-Host ""
         Write-Host "Goi y xu ly / Troubleshooting:" -ForegroundColor Yellow
         Write-Host "- Neu loi xac thuc GitHub: dang nhap Git Credential Manager / GitHub CLI ('gh auth login') hoac dung Personal Access Token." -ForegroundColor Yellow
-        Write-Host "- Neu repo GitHub da co san commit (README/LICENSE): chay 'git pull --rebase origin $Branch' roi thu lai." -ForegroundColor Yellow
+        Write-Host "- Neu repo GitHub da co san commit (README/LICENSE): chay 'git pull --rebase $RemoteName $Branch' roi thu lai." -ForegroundColor Yellow
         exit 1
     }
 
-    Write-Ok ("Successfully pushed to origin/{0}!" -f $Branch)
+    Write-Ok ("Successfully pushed to {0}/{1}!" -f $RemoteName, $Branch)
     Show-PostPushGuide -EffectiveUrl $effectiveRemoteUrl -TargetBranch $Branch
     exit 0
 }

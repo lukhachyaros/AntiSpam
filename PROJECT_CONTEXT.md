@@ -71,20 +71,26 @@ Khi iOS gọi `VNCallDirectoryHandler.beginRequest(with:)`, mỗi Extension tự
 
 ## 6. Quy trình CI/CD & CLI đã thiết lập
 
+- **GitHub Repository**: `https://github.com/lukhachyaros/AntiSpam` (Releases URL: `https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-Unsigned.ipa`).
 - **GitHub Actions (`.github/workflows/build-ipa.yml`)**:
   - Tự chọn iPhone Simulator mới nhất khả dụng (`>= iOS 16.0`) bằng `xcrun simctl list devices available -j` (không hardcode tên máy Simulator).
-  - Chạy `xcodebuild test` trên target `VNSpamShieldTests`.
-  - Build Release unsigned (`CODE_SIGNING_ALLOWED=NO`), kiểm tra đủ `VNSpamShield.app/default_rules.json` và 6 bundle `PlugIns/VNSpamShieldExt1..6.appex/default_rules.json`, đóng gói `VNSpamShield-Unsigned.ipa`.
+  - Chạy `scripts/benchmark_sharding.py` và `xcodebuild test` trên target `VNSpamShieldTests`.
+  - Build Release unsigned (`CODE_SIGNING_ALLOWED=NO`), kiểm tra đủ `VNSpamShield.app/default_rules.json` và 6 bundle `PlugIns/VNSpamShieldExt1..6.appex/default_rules.json`, đóng gói `VNSpamShield-Unsigned.ipa`, upload artifact và tự động phát hành lên GitHub Release tag `latest-ipa`.
   - Hỗ trợ `workflow_dispatch` (`custom_prefixes`, `custom_whitelist`) gọi `scripts/update_default_rules.py` an toàn qua biến môi trường.
 - **GitLab CI (`.gitlab-ci.yml`)**:
-  - Stage `validate` chạy kiểm tra Python và JSON trên Linux runner; kèm job `build_ios_ipa` thủ công (`when: manual`, tag `macos`).
+  - Stage `validate` chạy kiểm tra Python/JSON, `scripts/verify_project.py` và `scripts/benchmark_sharding.py` trên Linux runner; kèm job `build_ios_ipa` thủ công (`when: manual`, tag `macos`).
+- **Bộ công cụ Windows, Preset & Kiểm định bổ sung**:
+  - `scripts/verify_project.py` & `scripts/benchmark_sharding.py`: Kiểm định tĩnh 6 mảng và benchmark stress sharding 6 kênh.
+  - `scripts/import_preset_pack.py` & `Config/vn_spam_presets.json`: Tra cứu/gộp 19 preset đầu số spam VN.
+  - `scripts/push_to_github.ps1` (`-RemoteName`) & `scripts/sideload_preflight.ps1`: Tự động kiểm tra bảo mật khi push và soi `.ipa` trong bộ nhớ trước khi Sideload.
+  - `scripts/enable_paid_dev_mode.py` & `Config/PaidDev/README_PAID_DEV.md`: Gói nâng cấp tùy chọn cho Paid Apple Developer ($99/năm).
+  - `docs/SWARM_AUDIT_REPORT.md`: Báo cáo kiểm định Swarm và xác nhận khắc phục đủ 12 hạng mục P2.
 
 ---
 
-## 7. Các bước tiếp theo (Next Steps)
+## 7. Trạng thái phát hành & Sử dụng
 
-1. Mở `D:\gitlab\AntiSpam` làm active workspace trong Antigravity IDE khi cần chỉnh sửa hoặc mở rộng.
-2. Push repository lên GitHub để kích hoạt workflow `Build VNSpamShield Unsigned IPA`.
-3. Tải `VNSpamShield-Unsigned.ipa` và cài lên **iPhone 12 Pro Max** bằng **Sideloadly** (nhớ **không** xóa App Extensions) theo hướng dẫn chi tiết trong `HUONG_DAN_CAI_DAT.md`.
-4. Bật đủ **6 kênh `VNSpamShield - Kênh 1..6`** trong **Cài đặt → Ứng dụng → Điện thoại → Chặn cuộc gọi & ID**.
-5. Bật **Sideloadly Wi-Fi Auto-Refresh** trên Windows để tự động gia hạn chứng chỉ 7 ngày.
+1. Mã nguồn đã hoàn thiện kiểm định và đồng bộ với GitHub `https://github.com/lukhachyaros/AntiSpam` để build tự động `VNSpamShield-Unsigned.ipa`.
+2. Tải `VNSpamShield-Unsigned.ipa` (hoặc lấy trực tiếp tại `releases/VNSpamShield-Unsigned.ipa` sau khi build) và cài lên **iPhone 12 Pro Max** bằng **Sideloadly** (nhớ **không** tích xóa App Extensions) theo hướng dẫn chi tiết trong `HUONG_DAN_CAI_DAT.md`.
+3. Bật đủ **6 kênh `VNSpamShield - Kênh 1..6`** trong **Cài đặt → Ứng dụng → Điện thoại → Chặn cuộc gọi & ID**.
+4. Bật **Sideloadly Wi-Fi Auto-Refresh** trên Windows để tự động gia hạn chứng chỉ 7 ngày.

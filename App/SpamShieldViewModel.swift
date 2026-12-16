@@ -377,7 +377,7 @@ final class SpamShieldViewModel: ObservableObject {
         var serverStarted = false
         if !appGroupSaved {
             do {
-                try server.start(payload: payloadData, port: SnapshotStore.localSyncPort)
+                try await server.start(payload: payloadData, port: SnapshotStore.localSyncPort)
                 serverStarted = true
                 // Allow a short margin for the loopback listener to be fully ready for extension requests.
                 try? await Task.sleep(nanoseconds: 150_000_000)

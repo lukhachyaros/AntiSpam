@@ -6,6 +6,7 @@ enum LocalSyncServerError: Error, LocalizedError {
     case invalidPort(UInt16)
     case listenerFailed(Error)
     case cancelledBeforeReady
+    case readinessTimedOut
 
     var errorDescription: String? {
         switch self {
@@ -15,6 +16,8 @@ enum LocalSyncServerError: Error, LocalizedError {
             return "Không thể khởi chạy máy chủ đồng bộ nội bộ: \(error.localizedDescription)"
         case .cancelledBeforeReady:
             return "Máy chủ đồng bộ nội bộ đã bị hủy trước khi sẵn sàng."
+        case .readinessTimedOut:
+            return "Quá thời gian khởi chạy máy chủ đồng bộ nội bộ."
         }
     }
 }
@@ -22,30 +25,41 @@ enum LocalSyncServerError: Error, LocalizedError {
 /// Ephemeral HTTP/1.1 server bound strictly to `127.0.0.1` so CallKit extensions can fetch
 /// the latest serialized `BlockingSnapshot` during an in-app reload without App Groups.
 final class LocalSyncServer {
-    private final class ReadinessGate: @unchecked Sendable {
+    private final class AsyncReadinessGate: @unchecked Sendable {
         private let lock = NSLock()
-        private let semaphore = DispatchSemaphore(value: 0)
+        private var continuation: CheckedContinuation<Void, Error>?
+        private var pendingResult: Result<Void, Error>?
         private var didFinish = false
-        private var capturedError: Error?
+
+        func attach(_ continuation: CheckedContinuation<Void, Error>) {
+            lock.lock()
+            if didFinish {
+                let result = pendingResult ?? .success(())
+                pendingResult = nil
+                lock.unlock()
+                continuation.resume(with: result)
+                return
+            }
+            self.continuation = continuation
+            lock.unlock()
+        }
 
         func finish(error: Error?) {
             lock.lock()
-            let shouldSignal = !didFinish
-            if shouldSignal {
-                didFinish = true
-                capturedError = error
+            guard !didFinish else {
+                lock.unlock()
+                return
             }
-            lock.unlock()
-            if shouldSignal {
-                semaphore.signal()
+            didFinish = true
+            let result: Result<Void, Error> = error.map { .failure($0) } ?? .success(())
+            if let continuation {
+                self.continuation = nil
+                lock.unlock()
+                continuation.resume(with: result)
+            } else {
+                pendingResult = result
+                lock.unlock()
             }
-        }
-
-        func wait(timeoutMilliseconds: Int) -> Error? {
-            _ = semaphore.wait(timeout: .now() + .milliseconds(timeoutMilliseconds))
-            lock.lock()
-            defer { lock.unlock() }
-            return capturedError
         }
     }
 
@@ -69,7 +83,11 @@ final class LocalSyncServer {
     }
 
     /// Starts listening on `127.0.0.1:<port>` and serves `payload` with `200 OK`.
-    func start(payload: Data, port: UInt16 = SnapshotStore.localSyncPort) throws {
+    func start(
+        payload: Data,
+        port: UInt16 = SnapshotStore.localSyncPort,
+        timeoutMilliseconds: Int = 1_000
+    ) async throws {
         stop()
 
         guard port > 0, let nwPort = NWEndpoint.Port(rawValue: port) else {
@@ -91,7 +109,7 @@ final class LocalSyncServer {
         )
 
         let newListener = try NWListener(using: parameters)
-        let readinessGate = ReadinessGate()
+        let readinessGate = AsyncReadinessGate()
 
         newListener.stateUpdateHandler = { state in
             switch state {
@@ -114,11 +132,17 @@ final class LocalSyncServer {
         listener = newListener
         lock.unlock()
 
-        newListener.start(queue: queue)
-
-        if let errorToThrow = readinessGate.wait(timeoutMilliseconds: 800) {
+        do {
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                readinessGate.attach(continuation)
+                newListener.start(queue: queue)
+                queue.asyncAfter(deadline: .now() + .milliseconds(timeoutMilliseconds)) {
+                    readinessGate.finish(error: LocalSyncServerError.readinessTimedOut)
+                }
+            }
+        } catch {
             stop()
-            throw errorToThrow
+            throw error
         }
     }
 

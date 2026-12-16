@@ -2,7 +2,11 @@ import Foundation
 
 enum VNPhoneParser {
     private static let wildcardCharacters: Set<Character> = ["x", "X", "*", "#"]
-    private static let ignoredSeparators: Set<Character> = [" ", "-", ".", "(", ")", "\t", "\n", "\r"]
+    private static let ignoredSeparators: Set<Character> = [
+        " ", "-", ".", "(", ")", "\t", "\n", "\r",
+        "\u{00A0}", "\u{200B}", "\u{200E}", "\u{200F}",
+        "\u{202A}", "\u{202C}", "\u{202F}", "\u{FEFF}"
+    ]
 
     private static let areaCodes4: [String: String] = [
         "0203": "Cố định Quảng Ninh",
@@ -106,6 +110,7 @@ enum VNPhoneParser {
         "082": "Di động VinaPhone",
         // Vietnamobile
         "092": "Di động Vietnamobile",
+        "052": "Di động Vietnamobile",
         "056": "Di động Vietnamobile",
         "058": "Di động Vietnamobile",
         // Gmobile
@@ -245,6 +250,8 @@ enum VNPhoneParser {
             digitsAfterCountry = String(cleaned.dropFirst(2))
         } else if cleaned.hasPrefix("0") {
             digitsAfterCountry = String(cleaned.dropFirst(1))
+        } else if cleaned.hasPrefix("1800") || cleaned.hasPrefix("1900") {
+            digitsAfterCountry = cleaned
         } else {
             return nil
         }
@@ -256,8 +263,15 @@ enum VNPhoneParser {
             return nil
         }
 
+        if digitsAfterCountry.hasPrefix("1800") || digitsAfterCountry.hasPrefix("1900") {
+            guard (8...11).contains(digitsAfterCountry.count) else {
+                return nil
+            }
+            return Int64("84" + digitsAfterCountry)
+        }
+
         let e164String = "84" + digitsAfterCountry
-        guard (10...12).contains(e164String.count) else {
+        guard (9...14).contains(e164String.count) else {
             return nil
         }
 
@@ -358,7 +372,7 @@ enum VNPhoneParser {
     // MARK: - Helpers
 
     private static func stripFormatting(_ raw: String) -> String {
-        String(raw.filter { !ignoredSeparators.contains($0) })
+        String(raw.filter { !$0.isWhitespace && !ignoredSeparators.contains($0) })
     }
 
     private static func isASCIIDigit(_ char: Character) -> Bool {
@@ -523,7 +537,7 @@ enum RangePartitioner {
         totalShards: Int
     ) -> NumberCheckResult {
         guard let e164 = VNPhoneParser.normalizeSingleNumber(raw) else {
-            return .invalid("Số điện thoại không hợp lệ. Nhập số Việt Nam bắt đầu bằng 0, +84 hoặc 84 (10–12 chữ số E.164).")
+            return .invalid("Số điện thoại không hợp lệ. Nhập số Việt Nam bắt đầu bằng 0, +84, 84 hoặc tổng đài 1800/1900.")
         }
 
         if let whitelistEntry = snapshot.whitelist.first(where: {

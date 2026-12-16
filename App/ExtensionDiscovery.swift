@@ -93,7 +93,12 @@ enum ExtensionDiscovery {
             return bundleInfo
         }
         let plistURL = appexURL.appendingPathComponent("Info.plist")
-        return NSDictionary(contentsOf: plistURL) as? [String: Any]
+        guard let data = try? Data(contentsOf: plistURL),
+              let plist = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any]
+        else {
+            return nil
+        }
+        return plist
     }
 
     private static func isCallDirectoryExtension(info: [String: Any]) -> Bool {

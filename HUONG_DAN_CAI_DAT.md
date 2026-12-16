@@ -8,28 +8,35 @@ Tài liệu này hướng dẫn từng bước từ lúc đóng gói file `.ipa`
 
 Vì Windows không chạy được Xcode, ta sử dụng **GitHub Actions (`macos-latest`)** để biên dịch hoàn toàn miễn phí.
 
-### Bước 1.1: Tạo repository trên GitHub và push mã nguồn
+### Bước 1.1: Repository GitHub & Công cụ push nhanh
 
-1. Đăng nhập GitHub và tạo một repository mới (ví dụ `VNSpamShield`, có thể để **Public** để không giới hạn phút build macOS miễn phí, hoặc **Private** trong hạn mức free của GitHub).
-2. Mở Terminal / PowerShell tại `D:\gitlab\AntiSpam` và push code lên nhánh `main`:
+Mã nguồn dự án đã kết nối với repository GitHub: `https://github.com/lukhachyaros/AntiSpam`
+
+Khi bạn chỉnh sửa mã nguồn hoặc đầu số trên Windows và muốn đẩy bản cập nhật lên GitHub để build lại `.ipa`, có thể dùng script chuẩn hóa sẵn:
 
 ```powershell
 cd D:\gitlab\AntiSpam
-git init
-git add .
-git commit -m "Initial VNSpamShield PA 1A"
-git branch -M main
-git remote add github https://github.com/<TEN_TAI_KHOAN>/VNSpamShield.git
-git push -u github main
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\push_to_github.ps1 `
+  -RemoteUrl "https://github.com/lukhachyaros/AntiSpam.git" `
+  -CommitMessage "Update VNSpamShield rules"
 ```
 
-> **Mẹo:** Nếu repo gốc của bạn đặt trên GitLab, bạn vẫn có thể giữ remote `origin` trỏ GitLab (chạy `.gitlab-ci.yml` stage `validate`) và thêm remote `github` để build `.ipa` miễn phí trên GitHub Actions.
+> **Mẹo:** Nếu repo gốc của bạn đặt trên GitLab (`origin`), script hỗ trợ tham số `-RemoteName github` để giữ nguyên `origin` trỏ GitLab (chạy `.gitlab-ci.yml` stage `validate`) và push song song sang remote `github` để build `.ipa` miễn phí trên GitHub Actions.
 
 ### Bước 1.2: Tải file `VNSpamShield-Unsigned.ipa`
 
-1. Vào tab **Actions** trên GitHub repository.
-2. Mở lần chạy của workflow **Build VNSpamShield Unsigned IPA** (tự động chạy khi push lên `main`/`master`).
-3. Đợi khoảng 2–4 phút cho đến khi trạng thái chuyển xanh (`✓`), kéo xuống mục **Artifacts** và tải **`VNSpamShield-Unsigned`**, sau đó giải nén để lấy file `VNSpamShield-Unsigned.ipa`.
+- **Cách nhanh nhất (tải trực tiếp từ GitHub Releases):**
+  `https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-Unsigned.ipa`
+- **Hoặc tải từ GitHub Actions:**
+  1. Vào tab **Actions** tại `https://github.com/lukhachyaros/AntiSpam/actions`.
+  2. Mở lần chạy của workflow **Build VNSpamShield Unsigned IPA** (tự động chạy khi push lên `main`/`master`).
+  3. Đợi khoảng 2–4 phút cho đến khi trạng thái chuyển xanh (`✓`), kéo xuống mục **Artifacts** và tải **`VNSpamShield-Unsigned`**, sau đó giải nén để lấy file `VNSpamShield-Unsigned.ipa`.
+
+Trước khi nạp qua Sideloadly, bạn có thể kiểm tra nhanh tính toàn vẹn của file `.ipa` (đủ 6 extension và `default_rules.json`) ngay trong bộ nhớ bằng lệnh:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\sideload_preflight.ps1
+```
 
 ### Bước 1.3: Build kèm danh sách đầu số tùy chỉnh ngay từ GitHub (`workflow_dispatch`)
 
@@ -38,9 +45,9 @@ Nếu muốn nhúng sẵn các đầu số mới hoặc whitelist trực tiếp 
 1. Vào GitHub → tab **Actions** → chọn **Build VNSpamShield Unsigned IPA** ở cột bên trái.
 2. Bấm nút **Run workflow**.
 3. Điền các ô tùy chọn:
-   - **`custom_prefixes`**: Nhập toàn bộ danh sách đầu số muốn chặn, cách nhau bằng dấu phẩy (ví dụ: `02489,02889,025889,02883,02499,059`).
+   - **`custom_prefixes`**: Nhập toàn bộ danh sách đầu số muốn chặn, cách nhau bằng dấu phẩy (ví dụ: `02489,02889,025889,02883,02499,0598` — tổng 5.100.000 số, 0 tràn kênh).
    - **`custom_whitelist`**: Nhập các số ngoại lệ không bao giờ bị chặn (nếu có).
-4. Bấm **Run workflow**, đợi build xong và tải artifact `VNSpamShield-Unsigned.ipa` mới.
+4. Bấm **Run workflow**, đợi build xong và tải `VNSpamShield-Unsigned.ipa` mới từ GitHub Releases hoặc Artifacts.
 
 ---
 
@@ -58,7 +65,7 @@ Nếu muốn nhúng sẵn các đầu số mới hoặc whitelist trực tiếp 
 2. Kéo thả file **`VNSpamShield-Unsigned.ipa`** vào biểu tượng IPA.
 3. Nhập **Free Apple ID** của bạn vào ô **Apple ID**.
 4. Nhấn **`Advanced options`** và kiểm tra thật kỹ các thiết lập sau:
-   - **TUYỆT ĐỐI KHÔNG tích** ô **`Remove App Extensions`** / **`Remove PlugIns`** (nếu bỏ tích hoặc bật chế độ xóa extension, 6 kênh chặn `VNSpamShieldExt1..6.appex` sẽ bị xóa sạch và iPhone sẽ không hiện kênh chặn nào!).
+   - **TUYỆT ĐỐI KHÔNG tích** ô **`Remove App Extensions`** / **`Remove PlugIns`** (nếu tích chọn hoặc bật chế độ xóa extension, 6 kênh chặn `VNSpamShieldExt1..6.appex` sẽ bị xóa sạch và iPhone sẽ không hiện kênh chặn nào!).
    - Giữ nguyên **Signing Mode: Normal** và chế độ Anisette mặc định.
    - Không cần đổi Bundle ID thủ công (Sideloadly tự gắn hậu tố Team ID cho Free Apple ID; app đã tự động quét extension theo `builtInPlugInsURL` nên hoàn toàn tương thích).
 5. Bấm **Start**, nhập mật khẩu Apple ID và mã xác thực 2FA nếu được hỏi, đợi báo **`Done`** trên Sideloadly.
@@ -123,7 +130,7 @@ Trên một số bản iOS với chứng chỉ Free Apple ID không có App Grou
 
 1. Ngay trên thẻ thông báo trong app (hoặc vào tab **Kênh & Cài đặt**), bấm **`Sao chép cấu hình JSON`** (hoặc **`Xuất file JSON (default_rules.json)`**).
 2. Bạn có thể chọn một trong hai thao tác nhanh sau trên GitHub:
-   - **Nhanh nhất (~2 phút, không cần sửa file):** Vào GitHub → **Actions** → **Build VNSpamShield Unsigned IPA** → **Run workflow** → dán danh sách đầu số mới vào `custom_prefixes` (ví dụ `02489,02889,025889,02883,02499,059`) → tải `.ipa` mới về.
+   - **Nhanh nhất (~2 phút, không cần sửa file):** Vào GitHub → **Actions** → **Build VNSpamShield Unsigned IPA** → **Run workflow** → dán danh sách đầu số mới vào `custom_prefixes` (ví dụ `02489,02889,025889,02883,02499,0598`) → tải `.ipa` mới về.
    - **Hoặc giữ đầy đủ ghi chú & Whitelist từ JSON đã sao chép:** Mở file `Config/default_rules.json` trên GitHub, dán đè nội dung JSON vừa sao chép rồi **Commit changes** → GitHub Actions tự động build ra `.ipa` mới.
 3. Cài đè file `VNSpamShield-Unsigned.ipa` mới lên iPhone bằng **Sideloadly với cùng Apple ID** (không cần xóa app cũ, không mất slot App ID). Extension tự nhận bản `default_rules.json` có `updatedAt`/`revision` mới hơn ngay lập tức.
 

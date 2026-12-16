@@ -440,6 +440,7 @@ function Get-IpaSearchDirectories {
 
     & $addDir (Get-Location).Path
     $projectRoot = Join-Path $PSScriptRoot ".."
+    & $addDir (Join-Path $projectRoot "releases")
     & $addDir $projectRoot
 
     if (-not [string]::IsNullOrWhiteSpace($env:USERPROFILE)) {
@@ -654,6 +655,7 @@ try {
     $appPrefix = "Payload/VNSpamShield.app"
     $mainPlistPath = "$appPrefix/Info.plist"
     $mainPlistData = $null
+    [int]$expectedTotalShards = 6
 
     if (-not $entryMap.ContainsKey($mainPlistPath)) {
         $msg = "Missing required file: $mainPlistPath"
@@ -684,10 +686,19 @@ try {
 
                 if ($null -ne $totalShards) {
                     [int]$parsedMainShards = 0
-                    if (-not [int]::TryParse([string]$totalShards, [ref]$parsedMainShards) -or $parsedMainShards -ne 6) {
-                        $msg = "Main Info.plist VNTotalShards expected 6, got '$totalShards'."
+                    if (-not [int]::TryParse([string]$totalShards, [ref]$parsedMainShards) -or $parsedMainShards -lt 1 -or $parsedMainShards -gt 50) {
+                        $msg = "Main Info.plist VNTotalShards expected integer between 1 and 50, got '$totalShards'."
                         Write-Fail $msg
                         $failures.Add($msg)
+                    }
+                    else {
+                        $expectedTotalShards = $parsedMainShards
+                        if ($expectedTotalShards -eq 6) {
+                            Write-Pass "Free Apple ID shard count verified (VNTotalShards=6)."
+                        }
+                        else {
+                            Write-Info ("Custom/Paid-Dev shard count detected (VNTotalShards={0})." -f $expectedTotalShards)
+                        }
                     }
                 }
 
@@ -775,8 +786,8 @@ try {
         }
     }
 
-    # 3. Verify exactly 6 extension bundles VNSpamShieldExt1.appex .. VNSpamShieldExt6.appex
-    Write-Section "3. Kiem tra 6 CallKit Extensions / PlugIns Verification"
+    # 3. Verify expected CallKit extension bundles VNSpamShieldExt1.appex .. VNSpamShieldExt<N>.appex
+    Write-Section ("3. Kiem tra {0} CallKit Extensions / PlugIns Verification" -f $expectedTotalShards)
     $discoveredBundles = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::Ordinal)
     foreach ($pathKey in $entryMap.Keys) {
         if ($pathKey -match '^Payload/VNSpamShield\.app/PlugIns/([^/]+\.appex)/') {
@@ -784,16 +795,16 @@ try {
         }
     }
 
-    $expectedBundleNames = @(1..6 | ForEach-Object { "VNSpamShieldExt{0}.appex" -f $_ })
+    $expectedBundleNames = @(1..$expectedTotalShards | ForEach-Object { "VNSpamShieldExt{0}.appex" -f $_ })
     $unexpectedBundles = @($discoveredBundles | Where-Object { $expectedBundleNames -notcontains $_ } | Sort-Object)
 
-    if ($discoveredBundles.Count -ne 6) {
-        $msg = "Expected exactly 6 .appex bundles under $appPrefix/PlugIns/, found $($discoveredBundles.Count) ($((@($discoveredBundles | Sort-Object)) -join ', '))."
+    if ($discoveredBundles.Count -ne $expectedTotalShards) {
+        $msg = "Expected exactly $expectedTotalShards .appex bundles under $appPrefix/PlugIns/, found $($discoveredBundles.Count) ($((@($discoveredBundles | Sort-Object)) -join ', '))."
         Write-Fail $msg
         $failures.Add($msg)
     }
     else {
-        Write-Pass "Discovered exact count of 6 extension bundles under Payload/VNSpamShield.app/PlugIns/."
+        Write-Pass "Discovered exact count of $expectedTotalShards extension bundles under Payload/VNSpamShield.app/PlugIns/."
     }
 
     if ($unexpectedBundles.Length -gt 0) {
@@ -802,7 +813,7 @@ try {
         $failures.Add($msg)
     }
 
-    for ($i = 1; $i -le 6; $i++) {
+    for ($i = 1; $i -le $expectedTotalShards; $i++) {
         $expectedShard = $i - 1
         $extName = "VNSpamShieldExt$i"
         $extBundleName = "$extName.appex"
@@ -865,8 +876,8 @@ try {
 
                     if ($extDict.ContainsKey("VNTotalShards")) {
                         [int]$extTotalShards = 0
-                        if (-not [int]::TryParse([string]$extDict["VNTotalShards"], [ref]$extTotalShards) -or $extTotalShards -ne 6) {
-                            $extIssues.Add("VNTotalShards mismatch: expected 6, got '$($extDict["VNTotalShards"])'")
+                        if (-not [int]::TryParse([string]$extDict["VNTotalShards"], [ref]$extTotalShards) -or $extTotalShards -ne $expectedTotalShards) {
+                            $extIssues.Add("VNTotalShards mismatch: expected $expectedTotalShards, got '$($extDict["VNTotalShards"])'")
                         }
                     }
 

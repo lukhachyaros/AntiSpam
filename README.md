@@ -77,19 +77,31 @@ flowchart TD
 | `CallDirectoryExtension/` | `CallDirectoryHandler.swift` (`VNCallDirectoryHandler`) đọc 4-Tier Waterfall và stream số theo lô `autoreleasepool` |
 | `Extensions/Ext1..Ext6/` | `Info.plist` gán `VNShardIndex` (`0..5`) và tên hiển thị `VNSpamShield - Kênh 1..6` |
 | `Tests/` | Bộ unit test `XCTest` kiểm tra parser, gộp dãy, trừ whitelist, chia shard và giải mã JSON |
+| `Config/vn_spam_presets.json` | Bộ dữ liệu gợi ý đầu số spam Việt Nam mở rộng (19 presets theo nhóm VoIP / di động) |
+| `Config/PaidDev/README_PAID_DEV.md` | Hướng dẫn tùy chọn khi nâng cấp lên Paid Apple Developer (\$99/năm) với App Groups & mở rộng shard |
 | `scripts/update_default_rules.py` | CLI Python cập nhật `Config/default_rules.json` từ danh sách đầu số / whitelist |
+| `scripts/import_preset_pack.py` | CLI Python xem & gộp các preset từ `Config/vn_spam_presets.json` ra file cấu hình tùy chọn |
+| `scripts/verify_project.py` | Bộ kiểm định tĩnh & mô phỏng toán học độc lập toàn dự án (YAML, Plist, Asset, Math, Swift) |
+| `scripts/benchmark_sharding.py` | Stress benchmark phân mảnh CallKit 6 kênh (kiểm tra bất biến tăng dần & 0 trùng lặp) |
+| `scripts/push_to_github.ps1` | Helper PowerShell trên Windows kiểm tra artifact cấm và đẩy mã nguồn lên GitHub (`-RemoteName`) |
+| `scripts/sideload_preflight.ps1` | Helper PowerShell kiểm tra trực tiếp file `.ipa` trong bộ nhớ trước khi nạp qua Sideloadly |
+| `scripts/enable_paid_dev_mode.py` | Script opt-in sinh cấu hình Paid Developer (App Groups + 6..50 shards), không chạy mặc định |
 | `scripts/generate_icon.py` | Script Python tạo `AppIcon-1024.png` cho `Resources/Assets.xcassets` |
-| `.github/workflows/build-ipa.yml` | GitHub Actions tự động test trên iOS Simulator và build `VNSpamShield-Unsigned.ipa` |
-| `.gitlab-ci.yml` | GitLab CI kiểm tra `Config/default_rules.json` ở stage `validate` + job `macos` tùy chọn |
+| `docs/SWARM_AUDIT_REPORT.md` | Báo cáo kiểm định toàn diện hệ thống & xác nhận khắc phục các hạng mục P2 |
+| `.github/workflows/build-ipa.yml` | GitHub Actions tự động test trên iOS Simulator, build và phát hành `VNSpamShield-Unsigned.ipa` lên GitHub Releases |
+| `.gitlab-ci.yml` | GitLab CI chạy `verify_project.py` & `benchmark_sharding.py` ở stage `validate` + job `macos` tùy chọn |
 
 ---
 
-## Cập nhật nhanh đầu số qua CLI (trên Windows hoặc CI)
+## Tải `.ipa` & Cập nhật nhanh đầu số qua CLI (trên Windows hoặc CI)
+
+- **Repository GitHub:** https://github.com/lukhachyaros/AntiSpam
+- **Link tải trực tiếp bản `.ipa` mới nhất:** https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-Unsigned.ipa
 
 ```bash
 python scripts/update_default_rules.py \
   --config Config/default_rules.json \
-  --prefixes "02489, 02889, 025889, 02883, 02499, 059" \
+  --prefixes "02489, 02889, 025889, 02883, 02499, 0598" \
   --whitelist "02489123456"
 ```
 
@@ -99,3 +111,4 @@ python scripts/update_default_rules.py \
 
 - **Cài đặt chi tiết trên Windows + Free Apple ID + iPhone 12 Pro Max**: Xem [HUONG_DAN_CAI_DAT.md](HUONG_DAN_CAI_DAT.md)
 - **Tóm tắt ngữ cảnh thiết kế & lịch sử quyết định dự án**: Xem [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md)
+- **Báo cáo kiểm định Swarm & trạng thái P2**: Xem [docs/SWARM_AUDIT_REPORT.md](docs/SWARM_AUDIT_REPORT.md)

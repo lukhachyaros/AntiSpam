@@ -390,7 +390,7 @@ class SimSummary:
 
 
 def sim_strip_formatting(raw: str) -> str:
-    return re.sub(r"[\s\-.()]", "", raw)
+    return re.sub(r"[\s\-.\(\)\u00a0\u200b\u200e\u200f\u202a\u202c\u202f\ufeff]", "", raw)
 
 
 def sim_parse_prefix_range(raw_input: str, custom_domestic_length: int | None = None) -> tuple[str, SimRange]:
@@ -457,13 +457,19 @@ def sim_normalize_single_number(raw: str) -> int | None:
         rest = cleaned[2:]
     elif cleaned.startswith("0"):
         rest = cleaned[1:]
+    elif cleaned.startswith(("1800", "1900")):
+        rest = cleaned
     else:
         return None
 
     if not rest or rest.startswith("0") or not (rest.isascii() and rest.isdigit()):
         return None
+    if rest.startswith(("1800", "1900")):
+        if not (8 <= len(rest) <= 11):
+            return None
+        return int("84" + rest)
     e164 = "84" + rest
-    if not (10 <= len(e164) <= 12):
+    if not (9 <= len(e164) <= 14):
         return None
     return int(e164)
 

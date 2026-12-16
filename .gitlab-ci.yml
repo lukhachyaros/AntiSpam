@@ -58,13 +58,9 @@ validate_project:
           f"rules={len(rules)}, whitelist={len(whitelist)}, maxEntriesPerShard={max_per_shard}"
       )
       PY
-    - |
-      if [ -f scripts/verify_project.py ]; then
-        python3 -m pip install --no-cache-dir pyyaml
-        python3 scripts/verify_project.py
-      else
-        echo "scripts/verify_project.py chưa có trong repo, bỏ qua bước kiểm tra mở rộng."
-      fi
+    - python3 -m pip install --no-cache-dir pyyaml
+    - python3 scripts/verify_project.py
+    - python3 scripts/benchmark_sharding.py
 
 build_ios_ipa:
   stage: build
@@ -84,9 +80,9 @@ build_ios_ipa:
       if prefixes or whitelist:
           cmd = [sys.executable, "scripts/update_default_rules.py", "--config", "Config/default_rules.json"]
           if prefixes:
-              cmd.extend(["--prefixes", prefixes])
+              cmd.append(f"--prefixes={prefixes}")
           if whitelist:
-              cmd.extend(["--whitelist", whitelist])
+              cmd.append(f"--whitelist={whitelist}")
           subprocess.run(cmd, check=True)
       PY
     - |
