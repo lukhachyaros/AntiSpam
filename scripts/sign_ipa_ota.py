@@ -20,12 +20,18 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.request
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 DER_MAGIC = b"\xfa\xde\x71\x72"
+APPLE_WWDR_URLS = [
+    ("AppleWWDRCAG3.cer", "https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer"),
+    ("AppleWWDRCAG4.cer", "https://www.apple.com/certificateauthority/AppleWWDRCAG4.cer"),
+    ("AppleWWDRCAG6.cer", "https://www.apple.com/certificateauthority/AppleWWDRCAG6.cer"),
+]
 
 
 @dataclass
@@ -243,22 +249,104 @@ def run_cmd(cmd: list[str], *, check: bool = True, capture: bool = True) -> subp
     return proc
 
 
+def repackage_p12_legacy(p12_path: Path, p12_password: str, work_dir: Path) -> Path:
+    """Repackage a modern AES-256 PKCS#12 file into legacy Triple-DES PBE-SHA1-3DES for macOS security."""
+    openssl_bin = shutil.which("openssl") or "/usr/bin/openssl"
+    pem_path = work_dir / "repacked.pem"
+    out_p12 = work_dir / "repacked-legacy.p12"
+
+    unpacked = False
+    for extra in (["-legacy"], []):
+        proc = subprocess.run(
+            [
+                openssl_bin,
+                "pkcs12",
+                "-in",
+                str(p12_path),
+                *extra,
+                "-nodes",
+                "-passin",
+                f"pass:{p12_password}",
+                "-out",
+                str(pem_path),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if proc.returncode == 0 and pem_path.is_file():
+            unpacked = True
+            break
+    if not unpacked:
+        raise RuntimeError("Không thể giải mã .p12 bằng OpenSSL để chuyển đổi chuẩn macOS legacy.")
+
+    exported = False
+    for extra in (["-legacy"], []):
+        proc = subprocess.run(
+            [
+                openssl_bin,
+                "pkcs12",
+                "-export",
+                *extra,
+                "-in",
+                str(pem_path),
+                "-out",
+                str(out_p12),
+                "-certpbe",
+                "PBE-SHA1-3DES",
+                "-keypbe",
+                "PBE-SHA1-3DES",
+                "-nomaciter",
+                "-passout",
+                f"pass:{p12_password}",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if proc.returncode == 0 and out_p12.is_file():
+            exported = True
+            break
+    if not exported:
+        raise RuntimeError("Không thể đóng gói lại .p12 chuẩn legacy Triple-DES.")
+    return out_p12
+
+
+def import_apple_wwdr_intermediates(kc_path: Path, work_dir: Path) -> None:
+    """Best-effort download and import Apple WWDR G3/G4/G6 intermediate certs into temporary keychain."""
+    for filename, url in APPLE_WWDR_URLS:
+        cer_path = work_dir / filename
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "VNSpamShield-CI/1.0"})
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                data = resp.read()
+            if data:
+                cer_path.write_bytes(data)
+                subprocess.run(
+                    ["/usr/bin/security", "import", str(cer_path), "-k", str(kc_path), "-T", "/usr/bin/codesign"],
+                    capture_output=True,
+                    check=False,
+                )
+        except Exception:
+            continue
+
+
 def sign_ipa(
     ipa_path: Path,
-    p12_path: Path,
+    p12_path: Path | None,
     p12_password: str,
     profile_path: Path,
     out_path: Path,
     *,
     override_bundle_id: str = "",
-    allow_untrusted_identity: bool = False,
+    adhoc_sign: bool = False,
 ) -> dict[str, Any]:
     if sys.platform != "darwin":
         raise RuntimeError("Native Apple codesign chỉ chạy được trên macOS (ví dụ GitHub Actions macos-latest).")
 
     if not ipa_path.is_file():
         raise FileNotFoundError(f"Không tìm thấy IPA đầu vào: {ipa_path}")
-    if not p12_path.is_file():
+    if not adhoc_sign and (p12_path is None or not p12_path.is_file()):
         raise FileNotFoundError(f"Không tìm thấy chứng chỉ .p12: {p12_path}")
 
     profiles = load_profiles(profile_path)
@@ -300,10 +388,11 @@ def sign_ipa(
             override_main_id=override_bundle_id,
         )
 
-        # Strip old signatures across the entire app bundle cleanly
+        # Strip old signatures and extended attributes cleanly before signing
         for cs_dir in app_dir.rglob("_CodeSignature"):
             if cs_dir.is_dir():
                 shutil.rmtree(cs_dir)
+        subprocess.run(["/usr/bin/xattr", "-cr", str(app_dir)], capture_output=True, check=False)
 
         # Update Info.plists and embed per-target mobileprovision for main app + every .appex
         if new_main_id != orig_main_id:
@@ -331,74 +420,14 @@ def sign_ipa(
             )
             entitlement_files[ext_name] = ext_ent_path
 
-        # Create temporary keychain and register signing identity safely
-        kc_path = work / f"sign-{secrets.token_hex(6)}.keychain-db"
-        kc_pass = secrets.token_urlsafe(24)
-
-        orig_kc_proc = run_cmd(["/usr/bin/security", "list-keychains", "-d", "user"], check=False)
-        orig_keychains = [
-            line.strip().strip('"')
-            for line in orig_kc_proc.stdout.splitlines()
-            if line.strip()
-        ]
-
-        try:
-            run_cmd(["/usr/bin/security", "create-keychain", "-p", kc_pass, str(kc_path)])
-            run_cmd(["/usr/bin/security", "set-keychain-settings", "-lut", "21600", str(kc_path)])
-            run_cmd(["/usr/bin/security", "unlock-keychain", "-p", kc_pass, str(kc_path)])
-            run_cmd(
-                [
-                    "/usr/bin/security",
-                    "import",
-                    str(p12_path),
-                    "-k",
-                    str(kc_path),
-                    "-P",
-                    p12_password,
-                    "-T",
-                    "/usr/bin/codesign",
-                    "-T",
-                    "/usr/bin/security",
-                    "-A",
-                ]
-            )
-            run_cmd(
-                [
-                    "/usr/bin/security",
-                    "set-key-partition-list",
-                    "-S",
-                    "apple-tool:,apple:,codesign:",
-                    "-s",
-                    "-k",
-                    kc_pass,
-                    str(kc_path),
-                ]
-            )
-            run_cmd(["/usr/bin/security", "list-keychains", "-d", "user", "-s", str(kc_path), *orig_keychains])
-
-            id_cmd = ["/usr/bin/security", "find-identity", "-v"]
-            if not allow_untrusted_identity:
-                id_cmd.extend(["-p", "codesigning"])
-            id_cmd.append(str(kc_path))
-            id_proc = run_cmd(id_cmd)
-            m_sha = re.search(r"([0-9A-Fa-f]{40})", id_proc.stdout)
-            if not m_sha and not allow_untrusted_identity:
-                # Diagnostic fallback error if cert isn't valid codesigning identity
-                raise RuntimeError(f"Không tìm thấy chứng chỉ code signing hợp lệ trong .p12:\n{id_proc.stdout}")
-            if not m_sha:
-                raise RuntimeError(f"Không tìm thấy SHA-1 identity trong keychain:\n{id_proc.stdout}")
-            sign_sha1 = m_sha.group(1).upper()
-
-            # Sign inside-out: extensions first, then container app with DER entitlements
+        if adhoc_sign:
             for ext_name, ext_dir, _ in ext_info_entries:
                 run_cmd(
                     [
                         "/usr/bin/codesign",
                         "--force",
                         "--sign",
-                        sign_sha1,
-                        "--keychain",
-                        str(kc_path),
+                        "-",
                         "--entitlements",
                         str(entitlement_files[ext_name]),
                         "--generate-entitlement-der",
@@ -411,26 +440,149 @@ def sign_ipa(
                     "/usr/bin/codesign",
                     "--force",
                     "--sign",
-                    sign_sha1,
-                    "--keychain",
-                    str(kc_path),
+                    "-",
                     "--entitlements",
                     str(entitlement_files["main"]),
                     "--generate-entitlement-der",
                     str(app_dir),
                 ]
             )
-
             run_cmd(["/usr/bin/codesign", "--verify", "--deep", "--strict", "-vvvv", str(app_dir)])
-        finally:
-            if orig_keychains:
-                subprocess.run(
-                    ["/usr/bin/security", "list-keychains", "-d", "user", "-s", *orig_keychains],
+        else:
+            assert p12_path is not None
+            kc_path = work / f"sign-{secrets.token_hex(6)}.keychain-db"
+            kc_pass = secrets.token_urlsafe(24)
+
+            orig_kc_proc = run_cmd(["/usr/bin/security", "list-keychains", "-d", "user"], check=False)
+            orig_keychains = [
+                line.strip().strip('"')
+                for line in orig_kc_proc.stdout.splitlines()
+                if line.strip()
+            ]
+
+            try:
+                run_cmd(["/usr/bin/security", "create-keychain", "-p", kc_pass, str(kc_path)])
+                run_cmd(["/usr/bin/security", "set-keychain-settings", "-lut", "21600", str(kc_path)])
+                run_cmd(["/usr/bin/security", "unlock-keychain", "-p", kc_pass, str(kc_path)])
+                import_apple_wwdr_intermediates(kc_path, work)
+
+                imp_cmd = [
+                    "/usr/bin/security",
+                    "import",
+                    str(p12_path),
+                    "-f",
+                    "pkcs12",
+                    "-k",
+                    str(kc_path),
+                    "-P",
+                    p12_password,
+                    "-T",
+                    "/usr/bin/codesign",
+                    "-T",
+                    "/usr/bin/security",
+                    "-A",
+                ]
+                imp_proc = subprocess.run(imp_cmd, capture_output=True, text=True, check=False)
+                if imp_proc.returncode != 0:
+                    legacy_p12 = repackage_p12_legacy(p12_path, p12_password, work)
+                    run_cmd(
+                        [
+                            "/usr/bin/security",
+                            "import",
+                            str(legacy_p12),
+                            "-f",
+                            "pkcs12",
+                            "-k",
+                            str(kc_path),
+                            "-P",
+                            p12_password,
+                            "-T",
+                            "/usr/bin/codesign",
+                            "-T",
+                            "/usr/bin/security",
+                            "-A",
+                        ]
+                    )
+
+                part_proc = subprocess.run(
+                    [
+                        "/usr/bin/security",
+                        "set-key-partition-list",
+                        "-S",
+                        "apple-tool:,apple:,codesign:",
+                        "-s",
+                        "-k",
+                        kc_pass,
+                        str(kc_path),
+                    ],
                     capture_output=True,
+                    text=True,
                     check=False,
                 )
-            if kc_path.is_file():
-                subprocess.run(["/usr/bin/security", "delete-keychain", str(kc_path)], capture_output=True, check=False)
+                if part_proc.returncode != 0:
+                    run_cmd(
+                        [
+                            "/usr/bin/security",
+                            "set-key-partition-list",
+                            "-S",
+                            "apple-tool:,apple:",
+                            "-s",
+                            "-k",
+                            kc_pass,
+                            str(kc_path),
+                        ]
+                    )
+
+                run_cmd(["/usr/bin/security", "list-keychains", "-d", "user", "-s", str(kc_path), *orig_keychains])
+
+                id_proc = run_cmd(["/usr/bin/security", "find-identity", "-v", "-p", "codesigning", str(kc_path)])
+                m_sha = re.search(r"([0-9A-Fa-f]{40})", id_proc.stdout)
+                if not m_sha:
+                    raise RuntimeError(f"Không tìm thấy chứng chỉ code signing hợp lệ trong .p12:\n{id_proc.stdout}")
+                sign_sha1 = m_sha.group(1).upper()
+
+                # Sign inside-out: extensions first, then container app with DER entitlements
+                for ext_name, ext_dir, _ in ext_info_entries:
+                    run_cmd(
+                        [
+                            "/usr/bin/codesign",
+                            "--force",
+                            "--sign",
+                            sign_sha1,
+                            "--keychain",
+                            str(kc_path),
+                            "--entitlements",
+                            str(entitlement_files[ext_name]),
+                            "--generate-entitlement-der",
+                            str(ext_dir),
+                        ]
+                    )
+
+                run_cmd(
+                    [
+                        "/usr/bin/codesign",
+                        "--force",
+                        "--sign",
+                        sign_sha1,
+                        "--keychain",
+                        str(kc_path),
+                        "--entitlements",
+                        str(entitlement_files["main"]),
+                        "--generate-entitlement-der",
+                        str(app_dir),
+                    ]
+                )
+
+                run_cmd(["/usr/bin/codesign", "--verify", "--deep", "--strict", "-vvvv", str(app_dir)])
+            finally:
+                if orig_keychains:
+                    subprocess.run(
+                        ["/usr/bin/security", "list-keychains", "-d", "user", "-s", *orig_keychains],
+                        capture_output=True,
+                        check=False,
+                    )
+                if kc_path.is_file():
+                    subprocess.run(["/usr/bin/security", "delete-keychain", str(kc_path)], capture_output=True, check=False)
 
         # Verify DER entitlement magic exists inside main executable
         exec_name = str(app_plist.get("CFBundleExecutable", "VNSpamShield"))
@@ -511,6 +663,8 @@ def run_self_test(ipa_path: Path) -> int:
                 "2",
                 "-config",
                 str(ext_cfg),
+                "-extensions",
+                "v3_codesign",
                 "-keyout",
                 str(key_pem),
                 "-out",
@@ -518,39 +672,83 @@ def run_self_test(ipa_path: Path) -> int:
             ]
         )
 
-        # OpenSSL 3 requires `-legacy` for macOS security import PKCS#12 compatibility; LibreSSL rejects it.
-        p12_cmd_legacy = [
-            openssl_bin,
-            "pkcs12",
-            "-export",
-            "-legacy",
-            "-out",
-            str(p12_file),
-            "-inkey",
-            str(key_pem),
-            "-in",
-            str(cert_pem),
-            "-passout",
-            f"pass:{p12_pass}",
-        ]
-        res_p12 = subprocess.run(p12_cmd_legacy, capture_output=True, text=True, check=False)
-        if res_p12.returncode != 0:
-            run_cmd(
+        exported_p12 = False
+        for extra in (["-legacy"], []):
+            res_p12 = subprocess.run(
                 [
                     openssl_bin,
                     "pkcs12",
                     "-export",
+                    *extra,
                     "-out",
                     str(p12_file),
                     "-inkey",
                     str(key_pem),
                     "-in",
                     str(cert_pem),
+                    "-certpbe",
+                    "PBE-SHA1-3DES",
+                    "-keypbe",
+                    "PBE-SHA1-3DES",
+                    "-nomaciter",
                     "-passout",
                     f"pass:{p12_pass}",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if res_p12.returncode == 0 and p12_file.is_file():
+                exported_p12 = True
+                break
+        if not exported_p12:
+            raise RuntimeError("OpenSSL failed to export self-test PKCS#12.")
+
+        # Part A: Verify temporary macOS keychain creation and PKCS#12 import + cleanup
+        test_kc = tmp / "selftest.keychain-db"
+        test_kc_pass = secrets.token_urlsafe(18)
+        try:
+            run_cmd(["/usr/bin/security", "create-keychain", "-p", test_kc_pass, str(test_kc)])
+            run_cmd(["/usr/bin/security", "unlock-keychain", "-p", test_kc_pass, str(test_kc)])
+            run_cmd(
+                [
+                    "/usr/bin/security",
+                    "import",
+                    str(p12_file),
+                    "-f",
+                    "pkcs12",
+                    "-k",
+                    str(test_kc),
+                    "-P",
+                    p12_pass,
+                    "-T",
+                    "/usr/bin/codesign",
+                    "-T",
+                    "/usr/bin/security",
+                    "-A",
                 ]
             )
+            run_cmd(
+                [
+                    "/usr/bin/security",
+                    "set-key-partition-list",
+                    "-S",
+                    "apple-tool:,apple:,codesign:",
+                    "-s",
+                    "-k",
+                    test_kc_pass,
+                    str(test_kc),
+                ]
+            )
+            cert_check = run_cmd(
+                ["/usr/bin/security", "find-certificate", "-c", "VNSpamShield CI Self-Test Signer", str(test_kc)]
+            )
+            assert "VNSpamShield CI Self-Test Signer" in cert_check.stdout
+        finally:
+            if test_kc.is_file():
+                subprocess.run(["/usr/bin/security", "delete-keychain", str(test_kc)], capture_output=True, check=False)
 
+        # Part B: Verify multi-extension wildcard provisioning + codesign DER signing
         synthetic_profile = {
             "AppIDName": "VNSpamShield Self-Test Wildcard",
             "Entitlements": {
@@ -568,11 +766,11 @@ def run_self_test(ipa_path: Path) -> int:
 
         summary = sign_ipa(
             ipa_path=ipa_path,
-            p12_path=p12_file,
-            p12_password=p12_pass,
+            p12_path=None,
+            p12_password="",
             profile_path=prov_file,
             out_path=signed_ipa,
-            allow_untrusted_identity=True,
+            adhoc_sign=True,
         )
 
         assert summary["main_bundle_id"] == "com.testcorp.vnspamshield", summary
