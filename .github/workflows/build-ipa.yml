@@ -334,6 +334,49 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Optional Cloud OTA Signing (zsign)
+        if: ${{ github.event_name != 'pull_request' }}
+        env:
+          IOS_P12_BASE64: ${{ secrets.IOS_P12_BASE64 }}
+          IOS_MOBILEPROVISION_BASE64: ${{ secrets.IOS_MOBILEPROVISION_BASE64 }}
+          IOS_P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
+        run: |
+          if [ -z "${IOS_P12_BASE64:-}" ] || [ -z "${IOS_MOBILEPROVISION_BASE64:-}" ]; then
+            echo "OTA signing secrets not set; skipping VNSpamShield-Signed.ipa generation."
+            exit 0
+          fi
+
+          P12_FILE="$RUNNER_TEMP/ota_cert.p12"
+          PROV_FILE="$RUNNER_TEMP/ota_profile.mobileprovision"
+          trap 'rm -f "$P12_FILE" "$PROV_FILE"' EXIT
+
+          printf '%s' "$IOS_P12_BASE64" | base64 --decode > "$P12_FILE"
+          printf '%s' "$IOS_MOBILEPROVISION_BASE64" | base64 --decode > "$PROV_FILE"
+
+          if command -v zsign >/dev/null 2>&1; then
+            ZSIGN_BIN="zsign"
+          else
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install zsign >/dev/null 2>&1 || true
+            if command -v zsign >/dev/null 2>&1; then
+              ZSIGN_BIN="zsign"
+            else
+              HOMEBREW_NO_AUTO_UPDATE=1 brew install openssl >/dev/null 2>&1 || true
+              OPENSSL_PREFIX="$(brew --prefix openssl)"
+              rm -rf "$RUNNER_TEMP/zsign"
+              git clone --depth 1 https://github.com/zhlynn/zsign.git "$RUNNER_TEMP/zsign"
+              g++ "$RUNNER_TEMP/zsign"/*.cpp "$RUNNER_TEMP/zsign/common"/*.cpp \
+                -lcrypto -I"$OPENSSL_PREFIX/include" -L"$OPENSSL_PREFIX/lib" \
+                -std=c++11 -O3 -o "$RUNNER_TEMP/zsign-bin"
+              ZSIGN_BIN="$RUNNER_TEMP/zsign-bin"
+            fi
+          fi
+
+          "$ZSIGN_BIN" -k "$P12_FILE" -p "${IOS_P12_PASSWORD:-}" -m "$PROV_FILE" \
+            -o "$GITHUB_WORKSPACE/VNSpamShield-Signed.ipa" \
+            "$GITHUB_WORKSPACE/VNSpamShield-Unsigned.ipa"
+          test -f "$GITHUB_WORKSPACE/VNSpamShield-Signed.ipa"
+          ls -lh "$GITHUB_WORKSPACE/VNSpamShield-Signed.ipa"
+
       - name: Publish VNSpamShield IPAs to GitHub Release
         if: ${{ github.event_name != 'pull_request' }}
         env:
@@ -342,9 +385,45 @@ jobs:
           TAG="latest-ipa"
           TITLE="VNSpamShield Unsigned IPA (Build #${GITHUB_RUN_NUMBER})"
           NOTES="Bản build tự động từ commit ${GITHUB_SHA}. Khuyên dùng VNSpamShield-Unsigned.ipa (9 kênh x 460k tối ưu RAM cho iOS 27). Nếu Free Apple ID hết slot App ID tuần này, dùng bản dự phòng VNSpamShield-6Kenh-Unsigned.ipa (6 kênh x 685k)."
+          UPLOAD_FILES=("VNSpamShield-Unsigned.ipa" "VNSpamShield-6Kenh-Unsigned.ipa")
+          if [ -f "VNSpamShield-Signed.ipa" ]; then
+            UPLOAD_FILES+=("VNSpamShield-Signed.ipa")
+          fi
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" VNSpamShield-Unsigned.ipa VNSpamShield-6Kenh-Unsigned.ipa --clobber
+            gh release upload "$TAG" "${UPLOAD_FILES[@]}" --clobber
             gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" --latest
           else
-            gh release create "$TAG" VNSpamShield-Unsigned.ipa VNSpamShield-6Kenh-Unsigned.ipa --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES" --latest
+            gh release create "$TAG" "${UPLOAD_FILES[@]}" --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES" --latest
           fi
+
+      - name: Generate Web Store Feeds (source.json, manifest.plist, ota-status.json)
+        if: ${{ github.event_name != 'pull_request' }}
+        env:
+          TESTFLIGHT_PUBLIC_URL: ${{ vars.TESTFLIGHT_PUBLIC_URL }}
+        run: |
+          python3 scripts/generate_web_store.py \
+            --ipa9 VNSpamShield-Unsigned.ipa \
+            --ipa6 VNSpamShield-6Kenh-Unsigned.ipa \
+            --signed-ipa VNSpamShield-Signed.ipa \
+            --out-dir docs
+
+      - name: Deploy Storefront to gh-pages branch
+        if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PAGES_STAGE="$RUNNER_TEMP/gh-pages-site"
+          rm -rf "$PAGES_STAGE"
+          mkdir -p "$PAGES_STAGE"
+          cp -R "$GITHUB_WORKSPACE/docs/." "$PAGES_STAGE/"
+          rm -rf "$PAGES_STAGE/.hallmark"
+          (
+            cd "$PAGES_STAGE"
+            git init -b gh-pages
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "Deploy VNSpamShield web store (Build #${GITHUB_RUN_NUMBER})"
+            git push --force -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/gh-pages
+          )
+          rm -rf "$PAGES_STAGE"

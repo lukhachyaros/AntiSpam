@@ -1,0 +1,21 @@
+{
+  "signedOtaAvailable": false,
+  "signedIpaUrl": "https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-Signed.ipa",
+  "signedIpaSize": null,
+  "signedIpaSha256": null,
+  "manifestUrl": "https://raw.githubusercontent.com/lukhachyaros/AntiSpam/gh-pages/manifest.plist",
+  "itmsServicesUrl": "itms-services://?action=download-manifest&url=https%3A%2F%2Fraw.githubusercontent.com%2Flukhachyaros%2FAntiSpam%2Fgh-pages%2Fmanifest.plist",
+  "testflightAvailable": false,
+  "testflightUrl": "",
+  "unsigned9Url": "https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-Unsigned.ipa",
+  "unsigned9Size": 1508206,
+  "unsigned9Sha256": "74fd84ceb0e01f5b06b3e5b541fe43ec19be38c710e790b07225fe4751f7b0f4",
+  "unsigned6Url": "https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-6Kenh-Unsigned.ipa",
+  "unsigned6Size": 1296076,
+  "unsigned6Sha256": "58c4e80eca4e555942362d13540aed82292e981bfb3f40a08183002484a598ff",
+  "sourceJsonUrl": "https://raw.githubusercontent.com/lukhachyaros/AntiSpam/gh-pages/source.json",
+  "storeUrl": "https://raw.githack.com/lukhachyaros/AntiSpam/gh-pages/index.html",
+  "version": "1.0.0",
+  "build": "1",
+  "updatedAt": "2026-12-17T10:22:16Z"
+}

@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VNSpamShield | Chặn cuộc gọi rác trực tiếp trên iPhone</title>
+  <meta name="description" content="Cài đặt VNSpamShield trực tiếp trên iPhone qua Safari OTA, SideStore, AltStore hoặc Feather. Chặn 4.100.000 số spam mặc định hoàn toàn ngoại tuyến.">
+  <link rel="apple-touch-icon" href="./assets/app-icon-180.png">
+  <link rel="icon" type="image/png" href="./assets/app-icon-512.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body id="top">
+  <header class="site-nav">
+    <div class="container site-nav__inner">
+      <a class="brand" href="#top" aria-label="Trang chủ VNSpamShield">
+        <img class="brand__icon" src="./assets/app-icon-180.png" width="28" height="28" alt="">
+        <span>VNSpamShield</span>
+      </a>
+
+      <form class="nav-search" role="search" onsubmit="return false;">
+        <label class="visually-hidden" for="nav-phone">Kiểm tra nhanh số điện thoại</label>
+        <input class="nav-search__input" id="nav-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Thử số: 02489…">
+        <div class="nav-search__status" id="nav-phone-result" role="status" hidden></div>
+      </form>
+
+      <nav aria-label="Điều hướng chính">
+        <ul class="site-nav__links">
+          <li><a href="#cai-dat">Cài đặt</a></li>
+          <li><a href="#anh-minh-hoa">Giao diện</a></li>
+          <li><a href="#dau-so">Đầu số chặn</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero__grid">
+        <div class="hero__copy">
+          <h1>Chặn cuộc gọi rác trên iPhone</h1>
+          <p class="lead">Chặn 4,1 triệu số spam, cài thẳng qua Safari hoặc SideStore.</p>
+          <div class="hero__actions">
+            <a class="btn btn--primary" id="hero-primary-btn" href="#cai-dat">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+              <span>Cài ngay trên iPhone</span>
+            </a>
+            <a class="btn" href="https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-Unsigned.ipa">
+              <span>Tải .ipa 9 Kênh</span>
+            </a>
+          </div>
+          <p class="hero__status" id="live-ota-badge" role="status">Sẵn sàng cho iOS 16 đến 27.</p>
+        </div>
+
+        <div class="hero__media">
+          <figure class="shot-frame shot-frame--hero" data-slot="hero" data-kind="product" data-alt="Màn hình chính ứng dụng VNSpamShield đang bật 9 kênh CallKit">
+            <img src="./assets/demo-1-rules.png" width="780" height="1520" alt="Màn hình VNSpamShield đang bật 9 kênh chặn 4.100.000 số" fetchpriority="high">
+          </figure>
+          <figcaption class="caption">Quản lý đầu số chặn chỉ một chạm.</figcaption>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec-figures" aria-label="Thông số kỹ thuật">
+      <div class="container">
+        <div class="figures">
+          <div class="figure-item">
+            <div class="figure-item__val num">4.100.000</div>
+            <div class="figure-item__label">Số rác mặc định</div>
+          </div>
+          <div class="figure-item">
+            <div class="figure-item__val num">9 kênh</div>
+            <div class="figure-item__label">Tối ưu RAM iOS 27</div>
+          </div>
+          <div class="figure-item">
+            <div class="figure-item__val num">100%</div>
+            <div class="figure-item__label">Chạy ngoại tuyến</div>
+          </div>
+          <div class="figure-item">
+            <div class="figure-item__val num">0 byte</div>
+            <div class="figure-item__label">Dữ liệu gửi đi</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec-band" id="cai-dat">
+      <div class="container">
+        <div class="head-block">
+          <h2>Cài trực tiếp giống App Store</h2>
+          <p class="lead">Mở bằng Safari trên iPhone và chọn một cách cài không cần máy tính.</p>
+        </div>
+
+        <div class="webview-alert" id="store-webview-alert" role="alert" hidden>
+          Bạn đang mở trong Zalo hoặc Messenger. Hãy chọn Mở bằng Safari ở góc màn hình.
+        </div>
+
+        <div class="seg" role="tablist" aria-label="Phương thức cài đặt trên iPhone">
+          <button type="button" class="seg__btn" role="tab" id="tab-sidestore" aria-selected="true" aria-controls="panel-sidestore">SideStore (Miễn phí)</button>
+          <button type="button" class="seg__btn" role="tab" id="tab-feather" aria-selected="false" aria-controls="panel-feather" tabindex="-1">Feather, AltStore &amp; TrollStore</button>
+          <button type="button" class="seg__btn" role="tab" id="tab-ota" aria-selected="false" aria-controls="panel-ota" tabindex="-1">Safari OTA / TestFlight</button>
+        </div>
+
+        <article class="entry-notebook" role="tabpanel" id="panel-sidestore" aria-labelledby="tab-sidestore">
+          <div class="entry-notebook__head">
+            <h3 class="entry-notebook__title">Cài qua SideStore trên iPhone</h3>
+            <span class="entry-notebook__tag">Tự gia hạn trên máy</span>
+          </div>
+          <div class="entry-notebook__body">
+            <ol class="entry-steps">
+              <li>Nhấn Thêm nguồn vào SideStore rồi chọn Cài đặt ngay trong app.</li>
+              <li>Tài khoản Free Apple ID có thể chọn bản dự phòng 6 Kênh.</li>
+              <li>Vào Cài đặt, Điện thoại, Chặn cuộc gọi &amp; ID và bật đủ 9 kênh.</li>
+            </ol>
+            <div class="entry-actions">
+              <a class="btn" href="sidestore://source?url=https%3A%2F%2Fraw.githubusercontent.com%2Flukhachyaros%2FAntiSpam%2Fgh-pages%2Fsource.json">
+                <span>Thêm nguồn vào SideStore</span>
+              </a>
+              <a class="btn" href="sidestore://install?url=https%3A%2F%2Fgithub.com%2Flukhachyaros%2FAntiSpam%2Freleases%2Flatest%2Fdownload%2FVNSpamShield-Unsigned.ipa">
+                <span>Cài bản 9 Kênh</span>
+              </a>
+              <a class="btn" href="https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-6Kenh-Unsigned.ipa">
+                <span>Tải bản 6 Kênh</span>
+              </a>
+            </div>
+          </div>
+        </article>
+
+        <article class="entry-notebook" role="tabpanel" id="panel-feather" aria-labelledby="tab-feather" hidden>
+          <div class="entry-notebook__head">
+            <h3 class="entry-notebook__title">Feather, AltStore &amp; TrollStore</h3>
+            <span class="entry-notebook__tag">Mở kho nguồn chung</span>
+          </div>
+          <div class="entry-notebook__body">
+            <ol class="entry-steps">
+              <li>Feather nhập trực tiếp kho nguồn để ký chứng chỉ cá nhân.</li>
+              <li>AltStore tự làm mới mỗi 7 ngày qua Wi-Fi cùng mạng.</li>
+              <li>TrollStore cài vĩnh viễn không cần gia hạn hàng tuần.</li>
+            </ol>
+            <div class="entry-actions">
+              <a class="btn" href="feather://source/https%3A%2F%2Fraw.githubusercontent.com%2Flukhachyaros%2FAntiSpam%2Fgh-pages%2Fsource.json">
+                <span>Mở trong Feather</span>
+              </a>
+              <a class="btn" href="altstore://source?url=https%3A%2F%2Fraw.githubusercontent.com%2Flukhachyaros%2FAntiSpam%2Fgh-pages%2Fsource.json">
+                <span>Mở trong AltStore</span>
+              </a>
+              <a class="btn" href="apple-magnifier://install?url=https%3A%2F%2Fgithub.com%2Flukhachyaros%2FAntiSpam%2Freleases%2Flatest%2Fdownload%2FVNSpamShield-Unsigned.ipa">
+                <span>Cài bằng TrollStore</span>
+              </a>
+            </div>
+          </div>
+        </article>
+
+        <article class="entry-notebook" role="tabpanel" id="panel-ota" aria-labelledby="tab-ota" hidden>
+          <div class="entry-notebook__head">
+            <h3 class="entry-notebook__title">Safari OTA &amp; TestFlight</h3>
+            <span class="entry-notebook__tag" id="ota-state-chip">Chưa bật chữ ký công khai</span>
+          </div>
+          <div class="entry-notebook__body">
+            <div class="ota-form">
+              <p id="ota-description">Dán link HTTPS tới file .ipa đã ký riêng để tạo file manifest.plist cài qua Safari.</p>
+              <label for="custom-ipa-url">Liên kết HTTPS tới file .ipa đã ký</label>
+              <div class="ota-form__row">
+                <input class="field-input" id="custom-ipa-url" type="url" inputmode="url" placeholder="https://domain.com/VNSpamShield-Signed.ipa">
+                <button type="button" class="btn" id="build-manifest-btn">Tạo manifest.plist</button>
+              </div>
+              <p class="helper-slot" id="ota-helper" role="status"></p>
+            </div>
+            <div class="entry-actions" id="ota-live-actions">
+              <a class="btn" id="live-itms-btn" href="./install.html?method=ota" aria-disabled="true">Cài qua Safari OTA</a>
+              <a class="btn" id="live-tf-btn" href="https://testflight.apple.com/" hidden>Mở TestFlight</a>
+              <button type="button" class="btn" id="copy-source-btn">Sao chép source.json</button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="sec-gallery" id="anh-minh-hoa">
+      <div class="container">
+        <div class="head-block">
+          <h2>Giao diện thực tế trên iPhone</h2>
+          <p class="lead">Ba bước quản lý đầu số, thử số ngoại lệ và bật CallKit.</p>
+        </div>
+
+        <div class="screen-grid">
+          <article class="screen-item">
+            <figure class="shot-frame" data-slot="demo-1" data-kind="product" data-alt="Danh sách 5 đầu số chặn mặc định trong tab Đầu số chặn">
+              <img src="./assets/demo-1-rules.png" width="780" height="1520" alt="Tab Đầu số chặn quản lý 4.100.000 số rác" loading="lazy">
+            </figure>
+            <h3>1. Quản lý đầu số chặn</h3>
+            <p>Theo dõi 4.100.000 số và đồng bộ vào hệ thống với một chạm.</p>
+          </article>
+
+          <article class="screen-item">
+            <figure class="shot-frame" data-slot="demo-2" data-kind="product" data-alt="Tab Kiểm tra số tức thì và thêm số ngoại lệ không bị chặn">
+              <img src="./assets/demo-2-check.png" width="780" height="1520" alt="Tab Kiểm tra và Ngoại lệ thử số 02489123456" loading="lazy">
+            </figure>
+            <h3>2. Thử số &amp; Ngoại lệ</h3>
+            <p>Kiểm tra nhanh kênh CallKit sẽ chặn hoặc giữ lại số quan trọng.</p>
+          </article>
+
+          <article class="screen-item">
+            <figure class="shot-frame" data-slot="demo-3" data-kind="product" data-alt="Cài đặt Chặn cuộc gọi và ID trên iPhone bật 9 kênh VNSpamShield">
+              <img src="./assets/demo-3-ios-settings.png" width="780" height="1520" alt="Màn hình Cài đặt iPhone bật đủ 9 kênh VNSpamShield" loading="lazy">
+            </figure>
+            <h3>3. Bật đủ 9 kênh CallKit</h3>
+            <p>Chia nhỏ 9 kênh 460.000 số giúp iOS 16 đến 27 chạy ổn định.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec-table" id="dau-so">
+      <div class="container">
+        <div class="head-block">
+          <h2>Năm đầu số chặn mặc định</h2>
+          <p class="lead">Đóng gói sẵn trong app, bật tắt riêng từng đầu số.</p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="rules-table">
+            <thead>
+              <tr>
+                <th scope="col">Đầu số</th>
+                <th scope="col">Khu vực nhận diện</th>
+                <th scope="col">Quy mô chặn</th>
+                <th scope="col">Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>02489</td>
+                <td>Cố định rác Hà Nội</td>
+                <td class="num">1.000.000 số</td>
+                <td><span class="state-on">Đang bật</span></td>
+              </tr>
+              <tr>
+                <td>02889</td>
+                <td>Cố định rác TP.HCM</td>
+                <td class="num">1.000.000 số</td>
+                <td><span class="state-on">Đang bật</span></td>
+              </tr>
+              <tr>
+                <td>025889</td>
+                <td>Cố định rác Khánh Hòa</td>
+                <td class="num">100.000 số</td>
+                <td><span class="state-on">Đang bật</span></td>
+              </tr>
+              <tr>
+                <td>02883</td>
+                <td>Cố định rác TP.HCM</td>
+                <td class="num">1.000.000 số</td>
+                <td><span class="state-on">Đang bật</span></td>
+              </tr>
+              <tr>
+                <td>02499</td>
+                <td>Cố định rác Hà Nội</td>
+                <td class="num">1.000.000 số</td>
+                <td><span class="state-on">Đang bật</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec-close" id="qr-tai">
+      <div class="container qr-split">
+        <div class="qr-split__copy">
+          <h2>Quét mã để mở trên iPhone</h2>
+          <p class="lead">Đưa Camera iPhone vào mã để mở trang cài đặt Safari.</p>
+          <div class="hero__actions">
+            <a class="btn" href="https://github.com/lukhachyaros/AntiSpam/blob/main/HUONG_DAN_CAI_DAT.md">Hướng dẫn PC</a>
+            <a class="btn" href="https://github.com/lukhachyaros/AntiSpam/releases/latest">Bản Releases</a>
+          </div>
+        </div>
+        <figure class="qr-box">
+          <img src="./assets/qr-install.png" width="200" height="200" alt="Mã QR dẫn tới trang cài đặt VNSpamShield trên iPhone" loading="lazy">
+          <figcaption class="caption">Quét bằng Camera iPhone.</figcaption>
+        </figure>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container site-footer__inner">
+      <div>
+        <strong>VNSpamShield</strong>
+        <p class="site-footer__meta">Chặn cuộc gọi rác ngoại tuyến cho iOS 16 đến 27.</p>
+      </div>
+      <ul class="site-footer__links">
+        <li><a href="https://github.com/lukhachyaros/AntiSpam">Mã nguồn</a></li>
+        <li><a href="https://raw.githubusercontent.com/lukhachyaros/AntiSpam/gh-pages/source.json">Nguồn JSON</a></li>
+        <li><a href="https://github.com/lukhachyaros/AntiSpam/blob/main/HUONG_DAN_CAI_DAT.md">Hướng dẫn PC</a></li>
+        <li><a href="https://github.com/lukhachyaros/AntiSpam/blob/main/docs/OTA_SIGNING_GUIDE.md">Bật OTA riêng</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const SOURCE_URL = "https://raw.githubusercontent.com/lukhachyaros/AntiSpam/gh-pages/source.json";
+      const PREFIXES = [
+        { prefix: "02489", note: "Đầu số spam cố định Hà Nội", channel: "Kênh 1 đến 3" },
+        { prefix: "02889", note: "Đầu số spam cố định TP.HCM", channel: "Kênh 3 đến 5" },
+        { prefix: "025889", note: "Đầu số spam cố định Khánh Hòa", channel: "Kênh 5" },
+        { prefix: "02883", note: "Đầu số spam cố định TP.HCM", channel: "Kênh 5 đến 7" },
+        { prefix: "02499", note: "Đầu số spam cố định Hà Nội", channel: "Kênh 7 đến 9" }
+      ];
+
+      if (/(Zalo|FBAV|FBAN|Messenger|Line\/|Telegram)/i.test(navigator.userAgent || "")) {
+        document.getElementById("store-webview-alert").hidden = false;
+      }
+
+      /* Live quick-check phone lookup in nav */
+      const navInput = document.getElementById("nav-phone");
+      const navResult = document.getElementById("nav-phone-result");
+      function normalizeVN(raw) {
+        let digits = raw.replace(/\D/g, "");
+        if (digits.startsWith("84") && digits.length > 2) {
+          digits = "0" + digits.slice(2);
+        }
+        return digits;
+      }
+      navInput.addEventListener("input", function () {
+        const d = normalizeVN(navInput.value);
+        if (d.length < 4) {
+          navResult.hidden = true;
+          return;
+        }
+        const match = PREFIXES.find(function (p) { return d.startsWith(p.prefix); });
+        navResult.hidden = false;
+        if (match) {
+          navResult.setAttribute("data-tone", "block");
+          navResult.textContent = "Sẽ bị chặn ở " + match.channel + " (" + match.prefix + ": " + match.note + ")";
+        } else {
+          navResult.setAttribute("data-tone", "safe");
+          navResult.textContent = "Không khớp 5 đầu số mặc định, cuộc gọi vẫn đổ chuông bình thường.";
+        }
+      });
+
+      /* Switcher tabs */
+      const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+      function activateTab(tab) {
+        tabs.forEach(function (t) {
+          const selected = t === tab;
+          t.setAttribute("aria-selected", selected ? "true" : "false");
+          t.tabIndex = selected ? 0 : -1;
+          const panel = document.getElementById(t.getAttribute("aria-controls"));
+          if (panel) panel.hidden = !selected;
+        });
+      }
+      tabs.forEach(function (tab, index) {
+        tab.addEventListener("click", function () { activateTab(tab); });
+        tab.addEventListener("keydown", function (ev) {
+          if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
+          ev.preventDefault();
+          const next = ev.key === "ArrowRight" ? tabs[(index + 1) % tabs.length] : tabs[(index - 1 + tabs.length) % tabs.length];
+          next.focus();
+          activateTab(next);
+        });
+      });
+
+      /* Fetch live ota-status.json */
+      fetch("./ota-status.json", { cache: "no-store" })
+        .then(function (res) { return res.json(); })
+        .then(function (status) {
+          const heroBtn = document.getElementById("hero-primary-btn");
+          const heroLabel = heroBtn.querySelector("span");
+          const liveBadge = document.getElementById("live-ota-badge");
+          const otaChip = document.getElementById("ota-state-chip");
+          const itmsBtn = document.getElementById("live-itms-btn");
+          const tfBtn = document.getElementById("live-tf-btn");
+
+          if (status.signedOtaAvailable && status.itmsServicesUrl) {
+            itmsBtn.href = status.itmsServicesUrl;
+            itmsBtn.removeAttribute("aria-disabled");
+            otaChip.textContent = "OTA Safari đã sẵn sàng";
+            heroBtn.href = status.itmsServicesUrl;
+            heroLabel.textContent = "Cài trực tiếp bằng Safari";
+            liveBadge.textContent = "Chế độ cài OTA không cần máy tính đang hoạt động.";
+          }
+          if (status.testflightAvailable && status.testflightUrl) {
+            tfBtn.href = status.testflightUrl;
+            tfBtn.hidden = false;
+            if (!status.signedOtaAvailable) {
+              heroBtn.href = status.testflightUrl;
+              heroLabel.textContent = "Mở qua TestFlight";
+              liveBadge.textContent = "Bản TestFlight công khai đang mở cho người dùng.";
+            }
+          }
+        })
+        .catch(function () {});
+
+      /* Client-side manifest.plist builder for user's own signed IPA */
+      const ipaInput = document.getElementById("custom-ipa-url");
+      const buildBtn = document.getElementById("build-manifest-btn");
+      const otaHelper = document.getElementById("ota-helper");
+      buildBtn.addEventListener("click", function () {
+        const val = (ipaInput.value || "").trim();
+        if (!val.startsWith("https://")) {
+          otaHelper.textContent = "Cần nhập đường dẫn bắt đầu bằng https:// trỏ tới file .ipa đã ký.";
+          return;
+        }
+        const safeUrl = val.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        const xml = [
+          '<?xml version="1.0" encoding="UTF-8"?>',
+          '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
+          '<plist version="1.0"><dict><key>items</key><array><dict>',
+          '<key>assets</key><array><dict><key>kind</key><string>software-package</string><key>url</key><string>' + safeUrl + '</string></dict></array>',
+          '<key>metadata</key><dict><key>bundle-identifier</key><string>com.vnspamshield.app</string><key>bundle-version</key><string>1.0.0</string><key>kind</key><string>software</string><key>title</key><string>VNSpamShield</string></dict>',
+          '</dict></array></dict></plist>'
+        ].join("\n");
+        const blob = new Blob([xml], { type: "application/xml" });
+        const url = URL.createObjectURL(blob);
+        const dl = document.createElement("a");
+        dl.href = url;
+        dl.download = "manifest.plist";
+        dl.click();
+        window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        otaHelper.textContent = "Đã tải xuống file manifest.plist riêng. Đăng file này lên HTTPS rồi gọi itms-services://?action=download-manifest&url=...";
+      });
+
+      /* Copy source.json button */
+      const copySourceBtn = document.getElementById("copy-source-btn");
+      copySourceBtn.addEventListener("click", function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(SOURCE_URL).then(function () {
+            otaHelper.textContent = "Đã sao chép URL kho nguồn vào khay nhớ tạm.";
+          }).catch(function () {
+            otaHelper.textContent = SOURCE_URL;
+          });
+        } else {
+          otaHelper.textContent = SOURCE_URL;
+        }
+      });
+    })();
+  </script>
+  <script>window.hallmarkSlots = (m) => { for (const [k, v] of Object.entries(m)) { const s = document.querySelector(`[data-slot="${k}"]`); if (!s) continue; const im = new Image(); im.src = typeof v === 'string' ? v : v.src; im.alt = (typeof v === 'object' && v.alt) || s.dataset.alt || ''; s.querySelectorAll(':scope > img').forEach((o) => o.remove()); s.prepend(im); } };
+document.querySelectorAll('[data-slot] img').forEach((i) => { if (i.complete && !i.naturalWidth) i.remove(); else i.addEventListener('error', () => i.remove(), { once: true }); });</script>
+</body>
+</html>
