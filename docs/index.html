@@ -43,7 +43,7 @@
           <h1>Chặn cuộc gọi rác trên iPhone</h1>
           <p class="lead">Chặn 4,1 triệu số spam, cài thẳng qua Safari hoặc SideStore.</p>
           <div class="hero__actions">
-            <a class="btn btn--primary" id="hero-primary-btn" href="#cai-dat">
+            <a class="btn btn--primary" id="hero-primary-btn" data-method="ota" data-tool="Safari OTA" href="#cai-dat">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
               <span>Cài ngay trên iPhone</span>
             </a>
@@ -106,7 +106,7 @@
             <div class="entry-notebook__body">
               <p id="ota-description">Dùng OTA, TestFlight hoặc ký web trên Safari.</p>
               <div class="entry-actions" id="ota-live-actions">
-                <a class="btn" id="live-itms-btn" href="./install.html?method=ota">Mở Safari OTA / Web Signer</a>
+                <a class="btn" id="live-itms-btn" data-method="ota" data-tool="Safari OTA" href="./install.html?method=ota">Mở Safari OTA / Web Signer</a>
                 <a class="btn" id="live-tf-btn" href="https://testflight.apple.com/" hidden>Mở TestFlight</a>
                 <a class="btn" href="https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-Unsigned.ipa">Tải .ipa về Tệp iPhone</a>
               </div>
@@ -352,6 +352,8 @@
       });
 
       /* Fetch live ota-status.json */
+      let liveSignedBundleId = "com.vnspamshield.app";
+      let liveSignedVersion = "1.0.0";
       fetch("./ota-status.json", { cache: "no-store" })
         .then(function (res) { return res.json(); })
         .then(function (status) {
@@ -361,6 +363,8 @@
           const otaChip = document.getElementById("ota-state-chip");
           const itmsBtn = document.getElementById("live-itms-btn");
           const tfBtn = document.getElementById("live-tf-btn");
+          if (status.signedBundleId) liveSignedBundleId = status.signedBundleId;
+          if (status.version) liveSignedVersion = status.version;
 
           if (status.signedOtaAvailable && status.itmsServicesUrl) {
             itmsBtn.href = status.itmsServicesUrl;
@@ -369,6 +373,9 @@
             heroBtn.href = status.itmsServicesUrl;
             heroLabel.textContent = "Cài trực tiếp bằng Safari";
             liveBadge.textContent = "Chế độ cài OTA không cần máy tính đang hoạt động.";
+            if (status.signedIpaUrl) {
+              document.getElementById("pc-dialog-ipa").href = status.signedIpaUrl;
+            }
           }
           if (status.testflightAvailable && status.testflightUrl) {
             tfBtn.href = status.testflightUrl;
@@ -382,7 +389,7 @@
         })
         .catch(function () {});
 
-      /* Client-side manifest.plist builder for user's own signed IPA */
+      /* Client-side manifest.xml builder for user's own signed IPA */
       const ipaInput = document.getElementById("custom-ipa-url");
       const buildBtn = document.getElementById("build-manifest-btn");
       const otaHelper = document.getElementById("ota-helper");
@@ -393,22 +400,24 @@
           return;
         }
         const safeUrl = val.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        const safeBid = liveSignedBundleId.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        const safeVer = liveSignedVersion.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
         const xml = [
           '<?xml version="1.0" encoding="UTF-8"?>',
           '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
           '<plist version="1.0"><dict><key>items</key><array><dict>',
           '<key>assets</key><array><dict><key>kind</key><string>software-package</string><key>url</key><string>' + safeUrl + '</string></dict></array>',
-          '<key>metadata</key><dict><key>bundle-identifier</key><string>com.vnspamshield.app</string><key>bundle-version</key><string>1.0.0</string><key>kind</key><string>software</string><key>title</key><string>VNSpamShield</string></dict>',
+          '<key>metadata</key><dict><key>bundle-identifier</key><string>' + safeBid + '</string><key>bundle-version</key><string>' + safeVer + '</string><key>kind</key><string>software</string><key>title</key><string>VNSpamShield</string></dict>',
           '</dict></array></dict></plist>'
         ].join("\n");
         const blob = new Blob([xml], { type: "application/xml" });
         const url = URL.createObjectURL(blob);
         const dl = document.createElement("a");
         dl.href = url;
-        dl.download = "manifest.plist";
+        dl.download = "manifest.xml";
         dl.click();
         window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-        otaHelper.textContent = "Đã tải xuống file manifest.plist riêng. Đăng file này lên HTTPS rồi gọi itms-services://?action=download-manifest&url=...";
+        otaHelper.textContent = "Đã tải manifest.xml. Đăng file lên HTTPS rồi mở itms-services://?action=download-manifest&url=...";
       });
 
       /* Copy text helper */
@@ -439,27 +448,29 @@
       const pcStatus = document.getElementById("pc-dialog-status");
       let currentIphoneUrl = INSTALL_BASE + "sidestore-source";
 
-      document.querySelectorAll("a[href]").forEach(function (link) {
+      /* Delegated PC handler for all static + dynamically updated iOS custom scheme links */
+      document.addEventListener("click", function (ev) {
+        const target = ev.target;
+        const link = target && target.closest ? target.closest("a[href]") : null;
+        if (!link) return;
         const href = link.getAttribute("href") || "";
         if (!/^(sidestore|altstore|esign|feather|scarlet|apple-magnifier|itms-services):\/\//i.test(href)) {
           return;
         }
-        link.addEventListener("click", function (ev) {
-          if (isAppleMobile()) {
-            return;
-          }
-          ev.preventDefault();
-          const toolName = link.getAttribute("data-tool") || link.textContent.trim();
-          const method = link.getAttribute("data-method") || "sidestore-source";
-          currentIphoneUrl = INSTALL_BASE + encodeURIComponent(method);
-          pcTitle.textContent = "Mở trên iPhone: " + toolName;
-          pcStatus.textContent = "";
-          if (typeof pcDialog.showModal === "function") {
-            pcDialog.showModal();
-          } else {
-            pcDialog.setAttribute("open", "");
-          }
-        });
+        if (isAppleMobile()) {
+          return;
+        }
+        ev.preventDefault();
+        const toolName = link.getAttribute("data-tool") || link.textContent.trim();
+        const method = link.getAttribute("data-method") || "sidestore-source";
+        currentIphoneUrl = INSTALL_BASE + encodeURIComponent(method);
+        pcTitle.textContent = "Mở trên iPhone: " + toolName;
+        pcStatus.textContent = "";
+        if (typeof pcDialog.showModal === "function") {
+          pcDialog.showModal();
+        } else {
+          pcDialog.setAttribute("open", "");
+        }
       });
 
       pcClose.addEventListener("click", function () {

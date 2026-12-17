@@ -7,8 +7,10 @@ import argparse
 import hashlib
 import json
 import os
+import plistlib
 import re
 import xml.sax.saxutils as xml_escape
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote
@@ -31,8 +33,8 @@ SIGNED_IPA_NAME = "VNSpamShield-Signed.ipa"
 
 IPA9_URL = f"{RELEASE_BASE}/{IPA9_NAME}"
 IPA6_URL = f"{RELEASE_BASE}/{IPA6_NAME}"
-SIGNED_IPA_URL = f"{RELEASE_BASE}/{SIGNED_IPA_NAME}"
-MANIFEST_URL = f"{RAW_PAGES_BASE}/manifest.plist"
+SIGNED_IPA_DIRECT_URL = f"{RAW_PAGES_BASE}/{SIGNED_IPA_NAME}"
+MANIFEST_URL = f"{GITHACK_BASE}/manifest.xml"
 SOURCE_URL = f"{RAW_PAGES_BASE}/source.json"
 ICON_512_URL = f"{RAW_PAGES_BASE}/assets/app-icon-512.png"
 ICON_180_URL = f"{RAW_PAGES_BASE}/assets/app-icon-180.png"
@@ -65,6 +67,28 @@ def file_metrics(path: Path | None) -> tuple[int | None, str | None]:
             h.update(chunk)
             total += len(chunk)
     return total, h.hexdigest()
+
+
+def inspect_ipa_plist(path: Path | None) -> tuple[str | None, str | None, str | None]:
+    """Read (CFBundleIdentifier, CFBundleShortVersionString, CFBundleVersion) inside a packaged .ipa."""
+    if path is None or not path.is_file() or not zipfile.is_zipfile(path):
+        return None, None, None
+    with zipfile.ZipFile(path, "r") as zf:
+        candidates = [
+            name
+            for name in zf.namelist()
+            if re.fullmatch(r"Payload/[^/]+\.app/Info\.plist", name)
+        ]
+        if not candidates:
+            return None, None, None
+        info = plistlib.loads(zf.read(candidates[0]))
+        if not isinstance(info, dict):
+            return None, None, None
+        return (
+            str(info.get("CFBundleIdentifier", "")).strip() or None,
+            str(info.get("CFBundleShortVersionString", "")).strip() or None,
+            str(info.get("CFBundleVersion", "")).strip() or None,
+        )
 
 
 def build_manifest_plist(
@@ -303,18 +327,22 @@ def main() -> int:
     ipa9_size, ipa9_sha = file_metrics(args.ipa9)
     ipa6_size, ipa6_sha = file_metrics(args.ipa6)
     signed_size, signed_sha = file_metrics(args.signed_ipa)
+    signed_bid, signed_ver, _ = inspect_ipa_plist(args.signed_ipa)
 
     iso_date = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     tf_url = args.testflight_url.strip()
     tf_available = tf_url.startswith("https://testflight.apple.com/")
     signed_available = signed_size is not None
 
+    manifest_bundle_id = signed_bid or bundle_id
+    manifest_version = signed_ver or version
     manifest_plist = build_manifest_plist(
-        ipa_url=SIGNED_IPA_URL,
-        bundle_id=bundle_id,
-        version=version,
+        ipa_url=SIGNED_IPA_DIRECT_URL,
+        bundle_id=manifest_bundle_id,
+        version=manifest_version,
         title="VNSpamShield",
     )
+    (out_dir / "manifest.xml").write_text(manifest_plist, encoding="utf-8")
     (out_dir / "manifest.plist").write_text(manifest_plist, encoding="utf-8")
 
     source_payload = build_source_json(
@@ -332,7 +360,8 @@ def main() -> int:
 
     ota_status = {
         "signedOtaAvailable": signed_available,
-        "signedIpaUrl": SIGNED_IPA_URL,
+        "signedBundleId": manifest_bundle_id,
+        "signedIpaUrl": SIGNED_IPA_DIRECT_URL,
         "signedIpaSize": signed_size,
         "signedIpaSha256": signed_sha,
         "manifestUrl": MANIFEST_URL,

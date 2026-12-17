@@ -161,6 +161,7 @@ jobs:
             -scheme VNSpamShield \
             -sdk iphoneos \
             -configuration Release \
+            CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
@@ -290,6 +291,7 @@ jobs:
               -scheme VNSpamShield \
               -sdk iphoneos \
               -configuration Release \
+              CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}" \
               CODE_SIGNING_ALLOWED=NO \
               CODE_SIGNING_REQUIRED=NO \
               CODE_SIGN_IDENTITY="" \
@@ -334,12 +336,17 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Optional Cloud OTA Signing (zsign)
+      - name: Self-Test Multi-Extension OTA Signer (sign_ipa_ota.py)
+        run: |
+          python3 scripts/sign_ipa_ota.py --self-test --ipa "$GITHUB_WORKSPACE/VNSpamShield-Unsigned.ipa"
+
+      - name: Optional Cloud OTA Signing (Native Apple codesign DER)
         if: ${{ github.event_name != 'pull_request' }}
         env:
           IOS_P12_BASE64: ${{ secrets.IOS_P12_BASE64 }}
           IOS_MOBILEPROVISION_BASE64: ${{ secrets.IOS_MOBILEPROVISION_BASE64 }}
           IOS_P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
+          IOS_CUSTOM_BUNDLE_ID: ${{ vars.IOS_CUSTOM_BUNDLE_ID }}
         run: |
           if [ -z "${IOS_P12_BASE64:-}" ] || [ -z "${IOS_MOBILEPROVISION_BASE64:-}" ]; then
             echo "OTA signing secrets not set; skipping VNSpamShield-Signed.ipa generation."
@@ -347,35 +354,128 @@ jobs:
           fi
 
           P12_FILE="$RUNNER_TEMP/ota_cert.p12"
-          PROV_FILE="$RUNNER_TEMP/ota_profile.mobileprovision"
-          trap 'rm -f "$P12_FILE" "$PROV_FILE"' EXIT
+          PROV_RAW="$RUNNER_TEMP/ota_profile.raw"
+          trap 'rm -f "$P12_FILE" "$PROV_RAW" "$RUNNER_TEMP/ota_profile.zip" "$RUNNER_TEMP/ota_profile.mobileprovision"' EXIT
 
           printf '%s' "$IOS_P12_BASE64" | base64 --decode > "$P12_FILE"
-          printf '%s' "$IOS_MOBILEPROVISION_BASE64" | base64 --decode > "$PROV_FILE"
+          printf '%s' "$IOS_MOBILEPROVISION_BASE64" | base64 --decode > "$PROV_RAW"
 
-          if command -v zsign >/dev/null 2>&1; then
-            ZSIGN_BIN="zsign"
+          if python3 -c "import sys, zipfile; sys.exit(0 if zipfile.is_zipfile(sys.argv[1]) else 1)" "$PROV_RAW"; then
+            mv "$PROV_RAW" "$RUNNER_TEMP/ota_profile.zip"
+            PROV_INPUT="$RUNNER_TEMP/ota_profile.zip"
           else
-            HOMEBREW_NO_AUTO_UPDATE=1 brew install zsign >/dev/null 2>&1 || true
-            if command -v zsign >/dev/null 2>&1; then
-              ZSIGN_BIN="zsign"
-            else
-              HOMEBREW_NO_AUTO_UPDATE=1 brew install openssl >/dev/null 2>&1 || true
-              OPENSSL_PREFIX="$(brew --prefix openssl)"
-              rm -rf "$RUNNER_TEMP/zsign"
-              git clone --depth 1 https://github.com/zhlynn/zsign.git "$RUNNER_TEMP/zsign"
-              g++ "$RUNNER_TEMP/zsign"/*.cpp "$RUNNER_TEMP/zsign/common"/*.cpp \
-                -lcrypto -I"$OPENSSL_PREFIX/include" -L"$OPENSSL_PREFIX/lib" \
-                -std=c++11 -O3 -o "$RUNNER_TEMP/zsign-bin"
-              ZSIGN_BIN="$RUNNER_TEMP/zsign-bin"
-            fi
+            mv "$PROV_RAW" "$RUNNER_TEMP/ota_profile.mobileprovision"
+            PROV_INPUT="$RUNNER_TEMP/ota_profile.mobileprovision"
           fi
 
-          "$ZSIGN_BIN" -k "$P12_FILE" -p "${IOS_P12_PASSWORD:-}" -m "$PROV_FILE" \
-            -o "$GITHUB_WORKSPACE/VNSpamShield-Signed.ipa" \
-            "$GITHUB_WORKSPACE/VNSpamShield-Unsigned.ipa"
+          SIGN_ARGS=(
+            --ipa "$GITHUB_WORKSPACE/VNSpamShield-Unsigned.ipa"
+            --p12 "$P12_FILE"
+            --p12-password "${IOS_P12_PASSWORD:-}"
+            --profile "$PROV_INPUT"
+            --out "$GITHUB_WORKSPACE/VNSpamShield-Signed.ipa"
+          )
+          if [ -n "${IOS_CUSTOM_BUNDLE_ID:-}" ]; then
+            SIGN_ARGS+=(--bundle-id "$IOS_CUSTOM_BUNDLE_ID")
+          fi
+
+          python3 scripts/sign_ipa_ota.py "${SIGN_ARGS[@]}"
           test -f "$GITHUB_WORKSPACE/VNSpamShield-Signed.ipa"
           ls -lh "$GITHUB_WORKSPACE/VNSpamShield-Signed.ipa"
+
+      - name: Upload VNSpamShield-Signed.ipa (if signed)
+        if: ${{ hashFiles('VNSpamShield-Signed.ipa') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: VNSpamShield-Signed
+          path: VNSpamShield-Signed.ipa
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Optional Cloud TestFlight / App Store Connect Upload (Zero-Mac)
+        if: ${{ github.event_name != 'pull_request' }}
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY_BASE64: ${{ secrets.ASC_PRIVATE_KEY_BASE64 }}
+          APPLE_BUNDLE_ID: ${{ vars.APPLE_BUNDLE_ID }}
+          APPLE_APP_GROUP: ${{ vars.APPLE_APP_GROUP }}
+        run: |
+          if [ -z "${APPLE_TEAM_ID:-}" ] || [ -z "${ASC_KEY_ID:-}" ] || [ -z "${ASC_ISSUER_ID:-}" ] || [ -z "${ASC_PRIVATE_KEY_BASE64:-}" ]; then
+            echo "App Store Connect API secrets not set; skipping TestFlight / App Store upload."
+            exit 0
+          fi
+
+          TF_SRC="$RUNNER_TEMP/tf-src"
+          TF_ARCHIVE="$RUNNER_TEMP/VNSpamShield.xcarchive"
+          TF_EXPORT="$RUNNER_TEMP/tf-export"
+          ASC_KEY_PATH="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
+          EXPORT_PLIST="$RUNNER_TEMP/ExportOptions.plist"
+          trap 'rm -f "$ASC_KEY_PATH" "$EXPORT_PLIST"; rm -rf "$TF_SRC" "$TF_ARCHIVE" "$TF_EXPORT"' EXIT
+
+          rm -rf "$TF_SRC" "$TF_ARCHIVE" "$TF_EXPORT"
+          mkdir -p "$TF_SRC"
+          cp -R "$GITHUB_WORKSPACE/App" "$TF_SRC/App"
+          cp -R "$GITHUB_WORKSPACE/CallDirectoryExtension" "$TF_SRC/CallDirectoryExtension"
+          cp -R "$GITHUB_WORKSPACE/Shared" "$TF_SRC/Shared"
+          cp -R "$GITHUB_WORKSPACE/Config" "$TF_SRC/Config"
+          cp -R "$GITHUB_WORKSPACE/Resources" "$TF_SRC/Resources"
+          cp -R "$GITHUB_WORKSPACE/Extensions" "$TF_SRC/Extensions"
+          cp -R "$GITHUB_WORKSPACE/Tests" "$TF_SRC/Tests"
+          cp "$GITHUB_WORKSPACE/project.yml" "$TF_SRC/project.yml"
+
+          printf '%s' "$ASC_PRIVATE_KEY_BASE64" | base64 --decode > "$ASC_KEY_PATH"
+
+          TARGET_BID="${APPLE_BUNDLE_ID:-com.vnspamshield.app}"
+          TARGET_GRP="${APPLE_APP_GROUP:-group.${TARGET_BID}.shared}"
+
+          python3 scripts/enable_paid_dev_mode.py \
+            --project-root "$TF_SRC" \
+            --team-id "$APPLE_TEAM_ID" \
+            --app-group "$TARGET_GRP" \
+            --shards 9 \
+            --bundle-id "$TARGET_BID"
+
+          python3 - "$EXPORT_PLIST" "$APPLE_TEAM_ID" <<'PY'
+          import plistlib
+          import sys
+          from pathlib import Path
+
+          opts = {
+              "method": "app-store-connect",
+              "destination": "upload",
+              "teamID": sys.argv[2],
+              "signingStyle": "automatic",
+              "manageAppVersionAndBuildNumber": False,
+          }
+          Path(sys.argv[1]).write_bytes(plistlib.dumps(opts, fmt=plistlib.FMT_XML))
+          PY
+
+          (
+            cd "$TF_SRC"
+            xcodegen generate --spec project.yml
+            xcodebuild archive \
+              -project VNSpamShield.xcodeproj \
+              -scheme VNSpamShield \
+              -sdk iphoneos \
+              -configuration Release \
+              -archivePath "$TF_ARCHIVE" \
+              CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}" \
+              -allowProvisioningUpdates \
+              -authenticationKeyPath "$ASC_KEY_PATH" \
+              -authenticationKeyID "$ASC_KEY_ID" \
+              -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+            xcodebuild -exportArchive \
+              -archivePath "$TF_ARCHIVE" \
+              -exportPath "$TF_EXPORT" \
+              -exportOptionsPlist "$EXPORT_PLIST" \
+              -allowProvisioningUpdates \
+              -authenticationKeyPath "$ASC_KEY_PATH" \
+              -authenticationKeyID "$ASC_KEY_ID" \
+              -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          )
 
       - name: Publish VNSpamShield IPAs to GitHub Release
         if: ${{ github.event_name != 'pull_request' }}
@@ -388,6 +488,8 @@ jobs:
           UPLOAD_FILES=("VNSpamShield-Unsigned.ipa" "VNSpamShield-6Kenh-Unsigned.ipa")
           if [ -f "VNSpamShield-Signed.ipa" ]; then
             UPLOAD_FILES+=("VNSpamShield-Signed.ipa")
+          else
+            gh release delete-asset "$TAG" VNSpamShield-Signed.ipa -y >/dev/null 2>&1 || true
           fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${UPLOAD_FILES[@]}" --clobber
@@ -396,7 +498,7 @@ jobs:
             gh release create "$TAG" "${UPLOAD_FILES[@]}" --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES" --latest
           fi
 
-      - name: Generate Web Store Feeds (source.json, manifest.plist, ota-status.json)
+      - name: Generate Web Store Feeds (source.json, manifest.xml, ota-status.json)
         if: ${{ github.event_name != 'pull_request' }}
         env:
           TESTFLIGHT_PUBLIC_URL: ${{ vars.TESTFLIGHT_PUBLIC_URL }}
@@ -417,6 +519,10 @@ jobs:
           mkdir -p "$PAGES_STAGE"
           cp -R "$GITHUB_WORKSPACE/docs/." "$PAGES_STAGE/"
           rm -rf "$PAGES_STAGE/.hallmark"
+          rm -f "$PAGES_STAGE"/VNSpamShield*.ipa
+          if [ -f "$GITHUB_WORKSPACE/VNSpamShield-Signed.ipa" ]; then
+            cp "$GITHUB_WORKSPACE/VNSpamShield-Signed.ipa" "$PAGES_STAGE/VNSpamShield-Signed.ipa"
+          fi
           (
             cd "$PAGES_STAGE"
             git init -b gh-pages
