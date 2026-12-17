@@ -122,8 +122,8 @@
               <p>TrollStore vĩnh viễn hoặc ESign, Feather, Scarlet.</p>
               <div class="entry-actions entry-actions--pair">
                 <a class="btn" data-method="trollstore" data-tool="TrollStore" href="apple-magnifier://install?url=https%3A%2F%2Fgithub.com%2Flukhachyaros%2FAntiSpam%2Freleases%2Flatest%2Fdownload%2FVNSpamShield-Unsigned.ipa">TrollStore</a>
-                <a class="btn" data-method="esign" data-tool="ESign" href="esign://addsource?url=https%3A%2F%2Fraw.githubusercontent.com%2Flukhachyaros%2FAntiSpam%2Fgh-pages%2Fsource.json">ESign</a>
-                <a class="btn" data-method="feather" data-tool="Feather" href="feather://source/https%3A%2F%2Fraw.githubusercontent.com%2Flukhachyaros%2FAntiSpam%2Fgh-pages%2Fsource.json">Feather</a>
+                <a class="btn" data-method="esign" data-tool="ESign" href="esign://addsource?url=https%3A%2F%2Fantispam.lukhachyaros.workers.dev%2Fsource.json">ESign</a>
+                <a class="btn" data-method="feather" data-tool="Feather" href="feather://source/https%3A%2F%2Fantispam.lukhachyaros.workers.dev%2Fsource.json">Feather</a>
                 <a class="btn" data-method="scarlet" data-tool="Scarlet" href="scarlet://install?url=https%3A%2F%2Fgithub.com%2Flukhachyaros%2FAntiSpam%2Freleases%2Flatest%2Fdownload%2FVNSpamShield-Unsigned.ipa">Scarlet</a>
               </div>
             </div>
@@ -137,9 +137,9 @@
             <div class="entry-notebook__body">
               <p>Tự cài và gia hạn miễn phí trên iPhone.</p>
               <div class="entry-actions entry-actions--pair">
-                <a class="btn" data-method="sidestore-source" data-tool="SideStore" href="sidestore://source?url=https%3A%2F%2Fraw.githubusercontent.com%2Flukhachyaros%2FAntiSpam%2Fgh-pages%2Fsource.json">Nguồn SideStore</a>
+                <a class="btn" data-method="sidestore-source" data-tool="SideStore" href="sidestore://source?url=https%3A%2F%2Fantispam.lukhachyaros.workers.dev%2Fsource.json">Nguồn SideStore</a>
                 <a class="btn" data-method="sidestore" data-tool="SideStore (9 Kênh)" href="sidestore://install?url=https%3A%2F%2Fgithub.com%2Flukhachyaros%2FAntiSpam%2Freleases%2Flatest%2Fdownload%2FVNSpamShield-Unsigned.ipa">Cài 9 Kênh</a>
-                <a class="btn" data-method="altstore-source" data-tool="AltStore" href="altstore://source?url=https%3A%2F%2Fraw.githubusercontent.com%2Flukhachyaros%2FAntiSpam%2Fgh-pages%2Fsource.json">Nguồn AltStore</a>
+                <a class="btn" data-method="altstore-source" data-tool="AltStore" href="altstore://source?url=https%3A%2F%2Fantispam.lukhachyaros.workers.dev%2Fsource.json">Nguồn AltStore</a>
                 <a class="btn" href="https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-6Kenh-Unsigned.ipa">Bản 6 Kênh IPA</a>
               </div>
             </div>
@@ -278,7 +278,7 @@
       </div>
       <ul class="site-footer__links">
         <li><a href="https://github.com/lukhachyaros/AntiSpam">Mã nguồn</a></li>
-        <li><a href="https://raw.githubusercontent.com/lukhachyaros/AntiSpam/gh-pages/source.json">Nguồn JSON</a></li>
+        <li><a href="https://antispam.lukhachyaros.workers.dev/source.json">Nguồn JSON</a></li>
         <li><a href="https://github.com/lukhachyaros/AntiSpam/blob/main/HUONG_DAN_CAI_DAT.md">Hướng dẫn PC</a></li>
         <li><a href="https://github.com/lukhachyaros/AntiSpam/blob/main/docs/OTA_SIGNING_GUIDE.md">Bật OTA riêng</a></li>
       </ul>
@@ -306,8 +306,9 @@
 
   <script>
     (function () {
-      const SOURCE_URL = "https://raw.githubusercontent.com/lukhachyaros/AntiSpam/gh-pages/source.json";
-      const INSTALL_BASE = "https://raw.githack.com/lukhachyaros/AntiSpam/gh-pages/install.html?method=";
+      const SOURCE_URL = "https://antispam.lukhachyaros.workers.dev/source.json";
+      const INSTALL_BASE = "https://antispam.lukhachyaros.workers.dev/install.html?method=";
+      const REMOTE_OTA_STATUS_URL = "https://raw.githubusercontent.com/lukhachyaros/AntiSpam/gh-pages/ota-status.json";
       const ua = navigator.userAgent || "";
       function isAppleMobile() {
         return (/iPhone|iPad|iPod/i.test(ua)) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
@@ -351,41 +352,50 @@
         }
       });
 
-      /* Fetch live ota-status.json */
+      /* Fetch live ota-status.json (with gh-pages fallback if signing enabled on CI) */
       let liveSignedBundleId = "com.vnspamshield.app";
       let liveSignedVersion = "1.0.0";
+      function applyLiveOtaStatus(status) {
+        if (!status || typeof status !== "object") return false;
+        const heroBtn = document.getElementById("hero-primary-btn");
+        const heroLabel = heroBtn.querySelector("span");
+        const liveBadge = document.getElementById("live-ota-badge");
+        const otaChip = document.getElementById("ota-state-chip");
+        const itmsBtn = document.getElementById("live-itms-btn");
+        const tfBtn = document.getElementById("live-tf-btn");
+        if (status.signedBundleId) liveSignedBundleId = status.signedBundleId;
+        if (status.version) liveSignedVersion = status.version;
+
+        if (status.signedOtaAvailable && status.itmsServicesUrl) {
+          itmsBtn.href = status.itmsServicesUrl;
+          itmsBtn.textContent = "Cài trực tiếp qua Safari OTA";
+          otaChip.textContent = "OTA Safari đã sẵn sàng";
+          heroBtn.href = status.itmsServicesUrl;
+          heroLabel.textContent = "Cài trực tiếp bằng Safari";
+          liveBadge.textContent = "Chế độ cài OTA không cần máy tính đang hoạt động.";
+          if (status.signedIpaUrl) {
+            document.getElementById("pc-dialog-ipa").href = status.signedIpaUrl;
+          }
+        }
+        if (status.testflightAvailable && status.testflightUrl) {
+          tfBtn.href = status.testflightUrl;
+          tfBtn.hidden = false;
+          if (!status.signedOtaAvailable) {
+            heroBtn.href = status.testflightUrl;
+            heroLabel.textContent = "Mở qua TestFlight";
+            liveBadge.textContent = "Bản TestFlight công khai đang mở cho người dùng.";
+          }
+        }
+        return Boolean((status.signedOtaAvailable && status.itmsServicesUrl) || (status.testflightAvailable && status.testflightUrl));
+      }
       fetch("./ota-status.json", { cache: "no-store" })
         .then(function (res) { return res.json(); })
         .then(function (status) {
-          const heroBtn = document.getElementById("hero-primary-btn");
-          const heroLabel = heroBtn.querySelector("span");
-          const liveBadge = document.getElementById("live-ota-badge");
-          const otaChip = document.getElementById("ota-state-chip");
-          const itmsBtn = document.getElementById("live-itms-btn");
-          const tfBtn = document.getElementById("live-tf-btn");
-          if (status.signedBundleId) liveSignedBundleId = status.signedBundleId;
-          if (status.version) liveSignedVersion = status.version;
-
-          if (status.signedOtaAvailable && status.itmsServicesUrl) {
-            itmsBtn.href = status.itmsServicesUrl;
-            itmsBtn.textContent = "Cài trực tiếp qua Safari OTA";
-            otaChip.textContent = "OTA Safari đã sẵn sàng";
-            heroBtn.href = status.itmsServicesUrl;
-            heroLabel.textContent = "Cài trực tiếp bằng Safari";
-            liveBadge.textContent = "Chế độ cài OTA không cần máy tính đang hoạt động.";
-            if (status.signedIpaUrl) {
-              document.getElementById("pc-dialog-ipa").href = status.signedIpaUrl;
-            }
-          }
-          if (status.testflightAvailable && status.testflightUrl) {
-            tfBtn.href = status.testflightUrl;
-            tfBtn.hidden = false;
-            if (!status.signedOtaAvailable) {
-              heroBtn.href = status.testflightUrl;
-              heroLabel.textContent = "Mở qua TestFlight";
-              liveBadge.textContent = "Bản TestFlight công khai đang mở cho người dùng.";
-            }
-          }
+          if (applyLiveOtaStatus(status)) return;
+          return fetch(REMOTE_OTA_STATUS_URL, { cache: "no-store" })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (remoteStatus) { applyLiveOtaStatus(remoteStatus); })
+            .catch(function () {});
         })
         .catch(function () {});
 

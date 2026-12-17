@@ -19,7 +19,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 ASSETS_DIR = ROOT_DIR / "docs" / "assets"
 ICON_SOURCE = ROOT_DIR / "Resources" / "Assets.xcassets" / "AppIcon.appiconset" / "AppIcon-1024.png"
 DEFAULT_RULES_PATH = ROOT_DIR / "Config" / "default_rules.json"
-STORE_URL = "https://raw.githack.com/lukhachyaros/AntiSpam/gh-pages/index.html"
+STORE_URL = "https://antispam.lukhachyaros.workers.dev/"
 
 EDGE_CANDIDATES = [
     Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),

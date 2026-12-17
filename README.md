@@ -19,21 +19,21 @@ Mở bằng **Safari trên iPhone** (hoặc quét mã QR bằng Camera) để ch
   <tr>
     <td align="center" width="210">
       <img src="docs/assets/qr-install.png" alt="Quét Camera iPhone để mở trang tải VNSpamShield" width="170"><br>
-      <a href="https://raw.githack.com/lukhachyaros/AntiSpam/gh-pages/index.html"><strong>Mở Cửa hàng trên Safari</strong></a>
+      <a href="https://antispam.lukhachyaros.workers.dev/"><strong>Mở Cửa hàng trên Safari</strong></a>
     </td>
     <td>
       <p><strong>Cách 1 — Cài ngay trên trình duyệt Safari (Không cần máy tính, không cần TrollStore hay SideStore)</strong><br>
-      👉 <a href="https://raw.githack.com/lukhachyaros/AntiSpam/gh-pages/install.html?method=ota"><strong>Mở link cài Safari OTA / Web Signer</strong></a> · <a href="https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-Unsigned.ipa"><strong>Tải file .ipa 9 Kênh về Tệp (Files)</strong></a><br>
+      👉 <a href="https://antispam.lukhachyaros.workers.dev/install.html?method=ota"><strong>Mở link cài Safari OTA / Web Signer</strong></a> · <a href="https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-Unsigned.ipa"><strong>Tải file .ipa 9 Kênh về Tệp (Files)</strong></a><br>
       <sub>Apple yêu cầu file cài trên iOS 17.1–27 phải có chữ ký hợp lệ mới bấm Cài được từ Safari: dùng nút <strong>TestFlight / OTA ký sẵn</strong> (nếu chủ kho đã bật) hoặc tải file <code>.ipa</code> ở trên về <strong>Tệp</strong> rồi ký trực tuyến trên Safari qua <a href="https://sign.ipasign.cc/">IPASign Web</a> / <a href="https://signer.apptesters.org/">AppTesters Signer</a> bằng chứng chỉ cá nhân là iPhone tự hiện bảng <strong>“Cài đặt”</strong>.</sub></p>
       <p><strong>Cách 2 — Cài 1 chạm qua TrollStore, ESign, Scarlet, Feather (Nếu máy đã có)</strong><br>
-      🛡️ <a href="https://raw.githack.com/lukhachyaros/AntiSpam/gh-pages/install.html?method=trollstore"><strong>TrollStore (Vĩnh viễn · iOS 16.0–17.0)</strong></a> &nbsp;·&nbsp;
-      <a href="https://raw.githack.com/lukhachyaros/AntiSpam/gh-pages/install.html?method=esign"><strong>ESign</strong></a> &nbsp;·&nbsp;
-      <a href="https://raw.githack.com/lukhachyaros/AntiSpam/gh-pages/install.html?method=scarlet"><strong>Scarlet</strong></a> &nbsp;·&nbsp;
-      <a href="https://raw.githack.com/lukhachyaros/AntiSpam/gh-pages/install.html?method=feather"><strong>Feather</strong></a></p>
+      🛡️ <a href="https://antispam.lukhachyaros.workers.dev/install.html?method=trollstore"><strong>TrollStore (Vĩnh viễn · iOS 16.0–17.0)</strong></a> &nbsp;·&nbsp;
+      <a href="https://antispam.lukhachyaros.workers.dev/install.html?method=esign"><strong>ESign</strong></a> &nbsp;·&nbsp;
+      <a href="https://antispam.lukhachyaros.workers.dev/install.html?method=scarlet"><strong>Scarlet</strong></a> &nbsp;·&nbsp;
+      <a href="https://antispam.lukhachyaros.workers.dev/install.html?method=feather"><strong>Feather</strong></a></p>
       <p><strong>Cách 3 — Cài &amp; tự gia hạn miễn phí qua SideStore / AltStore</strong><br>
-      🟣 <a href="https://raw.githack.com/lukhachyaros/AntiSpam/gh-pages/install.html?method=sidestore-source"><strong>Thêm nguồn SideStore</strong></a> &nbsp;·&nbsp;
-      <a href="https://raw.githack.com/lukhachyaros/AntiSpam/gh-pages/install.html?method=sidestore"><strong>Cài bản 9 Kênh</strong></a> &nbsp;·&nbsp;
-      <a href="https://raw.githack.com/lukhachyaros/AntiSpam/gh-pages/install.html?method=altstore-source"><strong>AltStore</strong></a> &nbsp;·&nbsp;
+      🟣 <a href="https://antispam.lukhachyaros.workers.dev/install.html?method=sidestore-source"><strong>Thêm nguồn SideStore</strong></a> &nbsp;·&nbsp;
+      <a href="https://antispam.lukhachyaros.workers.dev/install.html?method=sidestore"><strong>Cài bản 9 Kênh</strong></a> &nbsp;·&nbsp;
+      <a href="https://antispam.lukhachyaros.workers.dev/install.html?method=altstore-source"><strong>AltStore</strong></a> &nbsp;·&nbsp;
       <a href="https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-6Kenh-Unsigned.ipa">Bản dự phòng 6 Kênh (.ipa)</a></p>
     </td>
   </tr>

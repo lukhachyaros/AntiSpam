@@ -24,7 +24,7 @@ REPO_NAME = "AntiSpam"
 PAGES_BRANCH = "gh-pages"
 
 RAW_PAGES_BASE = f"https://raw.githubusercontent.com/{REPO_OWNER}/{REPO_NAME}/{PAGES_BRANCH}"
-GITHACK_BASE = f"https://raw.githack.com/{REPO_OWNER}/{REPO_NAME}/{PAGES_BRANCH}"
+STORE_BASE = "https://antispam.lukhachyaros.workers.dev"
 RELEASE_BASE = f"https://github.com/{REPO_OWNER}/{REPO_NAME}/releases/latest/download"
 
 IPA9_NAME = "VNSpamShield-Unsigned.ipa"
@@ -34,15 +34,15 @@ SIGNED_IPA_NAME = "VNSpamShield-Signed.ipa"
 IPA9_URL = f"{RELEASE_BASE}/{IPA9_NAME}"
 IPA6_URL = f"{RELEASE_BASE}/{IPA6_NAME}"
 SIGNED_IPA_DIRECT_URL = f"{RAW_PAGES_BASE}/{SIGNED_IPA_NAME}"
-MANIFEST_URL = f"{GITHACK_BASE}/manifest.xml"
-SOURCE_URL = f"{RAW_PAGES_BASE}/source.json"
-ICON_512_URL = f"{RAW_PAGES_BASE}/assets/app-icon-512.png"
-ICON_180_URL = f"{RAW_PAGES_BASE}/assets/app-icon-180.png"
-HERO_BANNER_URL = f"{RAW_PAGES_BASE}/assets/hero-banner.png"
+MANIFEST_URL = f"{STORE_BASE}/manifest.xml"
+SOURCE_URL = f"{STORE_BASE}/source.json"
+ICON_512_URL = f"{STORE_BASE}/assets/app-icon-512.png"
+ICON_180_URL = f"{STORE_BASE}/assets/app-icon-180.png"
+HERO_BANNER_URL = f"{STORE_BASE}/assets/hero-banner.png"
 SCREENSHOT_URLS = [
-    f"{RAW_PAGES_BASE}/assets/demo-1-rules.png",
-    f"{RAW_PAGES_BASE}/assets/demo-2-check.png",
-    f"{RAW_PAGES_BASE}/assets/demo-3-ios-settings.png",
+    f"{STORE_BASE}/assets/demo-1-rules.png",
+    f"{STORE_BASE}/assets/demo-2-check.png",
+    f"{STORE_BASE}/assets/demo-3-ios-settings.png",
 ]
 
 
@@ -329,6 +329,20 @@ def main() -> int:
     signed_size, signed_sha = file_metrics(args.signed_ipa)
     signed_bid, signed_ver, _ = inspect_ipa_plist(args.signed_ipa)
 
+    existing_status_path = out_dir / "ota-status.json"
+    if (ipa9_size is None or ipa6_size is None) and existing_status_path.is_file():
+        try:
+            prev_status = json.loads(existing_status_path.read_text(encoding="utf-8"))
+            if isinstance(prev_status, dict):
+                if ipa9_size is None:
+                    ipa9_size = prev_status.get("unsigned9Size")
+                    ipa9_sha = prev_status.get("unsigned9Sha256")
+                if ipa6_size is None:
+                    ipa6_size = prev_status.get("unsigned6Size")
+                    ipa6_sha = prev_status.get("unsigned6Sha256")
+        except Exception:
+            pass
+
     iso_date = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     tf_url = args.testflight_url.strip()
     tf_available = tf_url.startswith("https://testflight.apple.com/")
@@ -375,7 +389,7 @@ def main() -> int:
         "unsigned6Size": ipa6_size,
         "unsigned6Sha256": ipa6_sha,
         "sourceJsonUrl": SOURCE_URL,
-        "storeUrl": f"{GITHACK_BASE}/index.html",
+        "storeUrl": f"{STORE_BASE}/",
         "version": version,
         "build": build,
         "updatedAt": iso_date,

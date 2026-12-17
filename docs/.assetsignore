@@ -1,0 +1,6 @@
+.hallmark
+.nojekyll
+_headers
+.assetsignore
+*.md
+*.ipa

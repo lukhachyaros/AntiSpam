@@ -54,7 +54,7 @@
       </div>
 
       <div class="actions">
-        <a id="primary-action" class="btn btn--primary" href="https://raw.githack.com/lukhachyaros/AntiSpam/gh-pages/index.html#cai-dat">Mở trình cài đặt ngay</a>
+        <a id="primary-action" class="btn btn--primary" href="https://antispam.lukhachyaros.workers.dev/#cai-dat">Mở trình cài đặt ngay</a>
         <a id="secondary-action" class="btn" href="./index.html#cai-dat">Xem toàn bộ cửa hàng cài đặt</a>
         <button type="button" class="btn" id="copy-iphone-link-btn" hidden>Sao chép link gửi sang iPhone</button>
       </div>
@@ -75,7 +75,8 @@
 
   <script>
     (function () {
-      const SOURCE_URL = "https://raw.githubusercontent.com/lukhachyaros/AntiSpam/gh-pages/source.json";
+      const SOURCE_URL = "https://antispam.lukhachyaros.workers.dev/source.json";
+      const REMOTE_OTA_STATUS_URL = "https://raw.githubusercontent.com/lukhachyaros/AntiSpam/gh-pages/ota-status.json";
       const IPA9_URL = "https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-Unsigned.ipa";
       const IPA6_URL = "https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-6Kenh-Unsigned.ipa";
       const encSource = encodeURIComponent(SOURCE_URL);
@@ -234,47 +235,57 @@
         }
       }
 
+      function handleOtaOrTestFlight(status) {
+        if (method === "testflight" && status && status.testflightAvailable && status.testflightUrl) {
+          applyPreset({
+            title: "Tham gia VNSpamShield qua TestFlight",
+            sub: "Cài đặt chính chủ qua ứng dụng TestFlight của Apple giống hệt App Store.",
+            href: status.testflightUrl,
+            cta: "Mở TestFlight ngay",
+            secHref: "./index.html#cai-dat",
+            secLabel: "Xem lựa chọn khác",
+            autoLaunch: true
+          });
+          return true;
+        }
+        if (status && status.signedOtaAvailable && status.itmsServicesUrl) {
+          applyPreset({
+            title: "Cài trực tiếp bằng Safari (OTA)",
+            sub: "Kho đã có bản .ipa ký sẵn. Nhấn nút cam để iPhone hiện hộp thoại Cài đặt ngay.",
+            href: status.itmsServicesUrl,
+            cta: "Cài đặt trực tiếp vào iPhone",
+            secHref: "./index.html#cai-dat",
+            secLabel: "Tùy chọn SideStore / Feather",
+            autoLaunch: false
+          });
+          return true;
+        }
+        return false;
+      }
+
       if (method === "ota" || method === "testflight") {
         fetch("./ota-status.json", { cache: "no-store" })
           .then(function (r) { return r.json(); })
           .then(function (status) {
-            if (method === "testflight" && status.testflightAvailable && status.testflightUrl) {
-              applyPreset({
-                title: "Tham gia VNSpamShield qua TestFlight",
-                sub: "Cài đặt chính chủ qua ứng dụng TestFlight của Apple giống hệt App Store.",
-                href: status.testflightUrl,
-                cta: "Mở TestFlight ngay",
-                secHref: "./index.html#cai-dat",
-                secLabel: "Xem lựa chọn khác",
-                autoLaunch: true
+            if (handleOtaOrTestFlight(status)) return;
+            return fetch(REMOTE_OTA_STATUS_URL, { cache: "no-store" })
+              .then(function (r) { return r.ok ? r.json() : null; })
+              .then(function (remoteStatus) {
+                if (handleOtaOrTestFlight(remoteStatus)) return;
+                applyPreset({
+                  title: "Cài trực tiếp bằng Safari (Không cần Sideloadly / TrollStore)",
+                  sub: "Kho công khai chưa nạp chứng chỉ Apple Developer, nên bạn có thể tải file .ipa về iPhone rồi ký ngay trên Safari Web Signer để iPhone hiện hộp thoại Cài đặt.",
+                  href: IPA9_URL,
+                  cta: "1. Tải .ipa về Tệp iPhone",
+                  secHref: "https://sign.ipasign.cc/",
+                  secLabel: "2. Mở trình ký Safari (IPASign Web)",
+                  autoLaunch: false
+                });
+                document.getElementById("steps-list").innerHTML =
+                  "<li>Nhấn <strong>1. Tải .ipa về Tệp iPhone</strong> để lưu <code>VNSpamShield-Unsigned.ipa</code> trong ứng dụng Tệp (Files).</li>" +
+                  "<li>Nhấn <strong>2. Mở trình ký Safari (IPASign Web)</strong>, chọn file vừa tải và nạp chứng chỉ cá nhân (hoặc yêu cầu chủ kho bật OTA/TestFlight).</li>" +
+                  "<li>Sau khi ký xong, Safari hiện hộp thoại <strong>Cài đặt</strong> giống App Store. Mở <strong>Cài đặt → Điện thoại → Chặn cuộc gọi &amp; ID</strong> bật đủ 9 kênh.</li>";
               });
-              return;
-            }
-            if (status.signedOtaAvailable && status.itmsServicesUrl) {
-              applyPreset({
-                title: "Cài trực tiếp bằng Safari (OTA)",
-                sub: "Kho đã có bản .ipa ký sẵn. Nhấn nút cam để iPhone hiện hộp thoại Cài đặt ngay.",
-                href: status.itmsServicesUrl,
-                cta: "Cài đặt trực tiếp vào iPhone",
-                secHref: "./index.html#cai-dat",
-                secLabel: "Tùy chọn SideStore / Feather",
-                autoLaunch: false
-              });
-              return;
-            }
-            applyPreset({
-              title: "Cài trực tiếp bằng Safari (Không cần Sideloadly / TrollStore)",
-              sub: "Kho công khai chưa nạp chứng chỉ Apple Developer, nên bạn có thể tải file .ipa về iPhone rồi ký ngay trên Safari Web Signer để iPhone hiện hộp thoại Cài đặt.",
-              href: IPA9_URL,
-              cta: "1. Tải .ipa về Tệp iPhone",
-              secHref: "https://sign.ipasign.cc/",
-              secLabel: "2. Mở trình ký Safari (IPASign Web)",
-              autoLaunch: false
-            });
-            document.getElementById("steps-list").innerHTML =
-              "<li>Nhấn <strong>1. Tải .ipa về Tệp iPhone</strong> để lưu <code>VNSpamShield-Unsigned.ipa</code> trong ứng dụng Tệp (Files).</li>" +
-              "<li>Nhấn <strong>2. Mở trình ký Safari (IPASign Web)</strong>, chọn file vừa tải và nạp chứng chỉ cá nhân (hoặc yêu cầu chủ kho bật OTA/TestFlight).</li>" +
-              "<li>Sau khi ký xong, Safari hiện hộp thoại <strong>Cài đặt</strong> giống App Store. Mở <strong>Cài đặt → Điện thoại → Chặn cuộc gọi &amp; ID</strong> bật đủ 9 kênh.</li>";
           })
           .catch(function () {
             applyPreset(presets["sidestore-source"]);

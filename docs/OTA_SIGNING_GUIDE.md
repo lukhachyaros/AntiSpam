@@ -54,4 +54,9 @@ Phù hợp khi bạn có **chứng chỉ Apple Enterprise In-House** hoặc ch�
 3. Chạy lại workflow **Build VNSpamShield Unsigned IPA**. Hệ thống sẽ tự động:
    * Dùng `/usr/bin/codesign --generate-entitlement-der` của Apple ký cả 10 bundle.
    * Phát hành `VNSpamShield-Signed.ipa` trực tiếp lên `gh-pages` (tránh lỗi redirect 302 trên iOS 17–27) và cập nhật `manifest.xml` (`text/xml`) + `ota-status.json`.
-   * Tự động chuyển nút cam đầu trang cửa hàng web sang nút **Cài trực tiếp bằng Safari (`itms-services://`)**.
+   * Tự động chuyển nút cam đầu trang cửa hàng web `https://antispam.lukhachyaros.workers.dev/` sang nút **Cài trực tiếp bằng Safari (`itms-services://`)**.
+
+### Đồng bộ tự động lên Cloudflare Workers (Tùy chọn)
+Nếu muốn GitHub Actions tự đẩy bản web mới nhất lên Worker `antispam` sau mỗi lần build, thêm vào **Repository secrets**:
+* `CLOUDFLARE_API_TOKEN`: API Token có quyền **Workers Scripts: Edit**
+* `CLOUDFLARE_ACCOUNT_ID`: Account ID Cloudflare của bạn (`3ab67e824e9cdfd1b6b66bfbbd134dc2`)

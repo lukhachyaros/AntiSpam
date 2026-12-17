@@ -3,10 +3,10 @@
   "subtitle": "Chặn 4,14 triệu số rác Việt Nam trên iPhone",
   "description": "Nguồn ứng dụng chính thức của VNSpamShield dành cho SideStore, AltStore và Feather. Hỗ trợ cài trực tiếp trên iPhone không cần máy tính sau lần thiết lập đầu.",
   "identifier": "com.vnspamshield.source",
-  "sourceURL": "https://raw.githubusercontent.com/lukhachyaros/AntiSpam/gh-pages/source.json",
+  "sourceURL": "https://antispam.lukhachyaros.workers.dev/source.json",
   "website": "https://github.com/lukhachyaros/AntiSpam",
-  "iconURL": "https://raw.githubusercontent.com/lukhachyaros/AntiSpam/gh-pages/assets/app-icon-512.png",
-  "headerURL": "https://raw.githubusercontent.com/lukhachyaros/AntiSpam/gh-pages/assets/hero-banner.png",
+  "iconURL": "https://antispam.lukhachyaros.workers.dev/assets/app-icon-512.png",
+  "headerURL": "https://antispam.lukhachyaros.workers.dev/assets/hero-banner.png",
   "tintColor": "#2B5B3F",
   "featuredApps": [
     "com.vnspamshield.app"
@@ -18,13 +18,13 @@
       "developerName": "VNSpamShield Community",
       "subtitle": "Khuyên dùng: 9 kênh × 460.000 số tối ưu RAM iOS 27",
       "localizedDescription": "Chặn cuộc gọi rác Việt Nam trực tiếp trên iPhone (4.100.000 số mặc định từ 5 đầu số cố định phổ biến). Phiên bản 9 kênh × 460.000 số tối ưu bộ nhớ cho iOS 16–27, hoạt động ngoại tuyến 100% và có chế độ thử số / ngoại lệ.",
-      "iconURL": "https://raw.githubusercontent.com/lukhachyaros/AntiSpam/gh-pages/assets/app-icon-512.png",
+      "iconURL": "https://antispam.lukhachyaros.workers.dev/assets/app-icon-512.png",
       "tintColor": "#2B5B3F",
       "category": "utilities",
       "screenshots": [
-        "https://raw.githubusercontent.com/lukhachyaros/AntiSpam/gh-pages/assets/demo-1-rules.png",
-        "https://raw.githubusercontent.com/lukhachyaros/AntiSpam/gh-pages/assets/demo-2-check.png",
-        "https://raw.githubusercontent.com/lukhachyaros/AntiSpam/gh-pages/assets/demo-3-ios-settings.png"
+        "https://antispam.lukhachyaros.workers.dev/assets/demo-1-rules.png",
+        "https://antispam.lukhachyaros.workers.dev/assets/demo-2-check.png",
+        "https://antispam.lukhachyaros.workers.dev/assets/demo-3-ios-settings.png"
       ],
       "appPermissions": {
         "entitlements": [
@@ -41,7 +41,7 @@
         {
           "version": "1.0.0",
           "buildVersion": "1",
-          "date": "2026-12-17T11:17:14Z",
+          "date": "2026-12-17T12:00:50Z",
           "localizedDescription": "Tối ưu 9 kênh × 460.000 số giúp iOS 27 nạp CallKit ổn định không vượt giới hạn RAM.",
           "downloadURL": "https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-Unsigned.ipa",
           "size": 1508206,
@@ -50,7 +50,7 @@
         }
       ],
       "version": "1.0.0",
-      "versionDate": "2026-12-17T11:17:14Z",
+      "versionDate": "2026-12-17T12:00:50Z",
       "versionDescription": "Tối ưu 9 kênh × 460.000 số cho iOS 27.",
       "downloadURL": "https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-Unsigned.ipa",
       "size": 1508206
@@ -61,13 +61,13 @@
       "developerName": "VNSpamShield Community",
       "subtitle": "6 kênh × 685.000 số cho tài khoản Apple ID miễn phí",
       "localizedDescription": "Bản 6 kênh × 685.000 số (tối đa 4.110.000 số) dành cho tài khoản Free Apple ID bị giới hạn số App ID mỗi tuần. Bao gồm đầy đủ 5 đầu số mặc định, bộ kiểm tra số tức thì và danh sách ngoại lệ.",
-      "iconURL": "https://raw.githubusercontent.com/lukhachyaros/AntiSpam/gh-pages/assets/app-icon-512.png",
+      "iconURL": "https://antispam.lukhachyaros.workers.dev/assets/app-icon-512.png",
       "tintColor": "#2B5B3F",
       "category": "utilities",
       "screenshots": [
-        "https://raw.githubusercontent.com/lukhachyaros/AntiSpam/gh-pages/assets/demo-1-rules.png",
-        "https://raw.githubusercontent.com/lukhachyaros/AntiSpam/gh-pages/assets/demo-2-check.png",
-        "https://raw.githubusercontent.com/lukhachyaros/AntiSpam/gh-pages/assets/demo-3-ios-settings.png"
+        "https://antispam.lukhachyaros.workers.dev/assets/demo-1-rules.png",
+        "https://antispam.lukhachyaros.workers.dev/assets/demo-2-check.png",
+        "https://antispam.lukhachyaros.workers.dev/assets/demo-3-ios-settings.png"
       ],
       "appPermissions": {
         "entitlements": [
@@ -84,7 +84,7 @@
         {
           "version": "1.0.0",
           "buildVersion": "1",
-          "date": "2026-12-17T11:17:14Z",
+          "date": "2026-12-17T12:00:50Z",
           "localizedDescription": "Phiên bản 6 kênh × 685.000 số giúp giảm số App ID khi dùng Free Apple ID.",
           "downloadURL": "https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-6Kenh-Unsigned.ipa",
           "size": 1296076,
@@ -93,7 +93,7 @@
         }
       ],
       "version": "1.0.0",
-      "versionDate": "2026-12-17T11:17:14Z",
+      "versionDate": "2026-12-17T12:00:50Z",
       "versionDescription": "Phiên bản 6 kênh × 685.000 số cho Free Apple ID.",
       "downloadURL": "https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-6Kenh-Unsigned.ipa",
       "size": 1296076
@@ -104,9 +104,9 @@
       "title": "VNSpamShield 9 Kênh tối ưu iOS 27 đã sẵn sàng",
       "identifier": "vnspamshield-release-1.0.0-1",
       "caption": "Chia 9 kênh × 460.000 số giúp CallKit nạp mượt trên cả iOS 27 mới nhất.",
-      "date": "2026-12-17T11:17:14Z",
+      "date": "2026-12-17T12:00:50Z",
       "tintColor": "#2B5B3F",
-      "imageURL": "https://raw.githubusercontent.com/lukhachyaros/AntiSpam/gh-pages/assets/hero-banner.png",
+      "imageURL": "https://antispam.lukhachyaros.workers.dev/assets/hero-banner.png",
       "appID": "com.vnspamshield.app",
       "notify": false
     }
