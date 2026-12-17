@@ -127,17 +127,35 @@
           autoLaunch: true
         },
         "feather": {
-          title: "Thêm nguồn vào Feather / ESign",
-          sub: "Nạp nhanh nguồn chính thức VNSpamShield vào Feather để ký chứng chỉ ngay trên iPhone.",
+          title: "Thêm nguồn vào Feather",
+          sub: "Nạp nhanh nguồn chính thức VNSpamShield vào Feather để ký bằng chứng chỉ cá nhân trên iPhone.",
           href: "feather://source/" + encSource,
           cta: "Mở trong Feather",
           secHref: SOURCE_URL,
           secLabel: "Mở URL source.json",
           autoLaunch: true
         },
+        "esign": {
+          title: "Thêm nguồn vào ESign",
+          sub: "Nạp trực tiếp kho ứng dụng VNSpamShield vào ESign ngay trên iPhone.",
+          href: "esign://addsource?url=" + encSource,
+          cta: "Mở trong ESign",
+          secHref: SOURCE_URL,
+          secLabel: "Sao chép / xem source.json",
+          autoLaunch: true
+        },
+        "scarlet": {
+          title: "Cài VNSpamShield qua Scarlet",
+          sub: "Mở thẳng gói cài đặt 9 Kênh tối ưu iOS 27 trong ứng dụng Scarlet.",
+          href: "scarlet://install?url=" + encIpa9,
+          cta: "Mở trong Scarlet",
+          secHref: IPA9_URL,
+          secLabel: "Tải file .ipa 9 Kênh",
+          autoLaunch: true
+        },
         "trollstore": {
-          title: "Cài vĩnh viễn qua TrollStore",
-          sub: "Không bao giờ hết hạn 7 ngày trên iPhone có hỗ trợ TrollStore.",
+          title: "Cài vĩnh viễn qua TrollStore (iOS 16.0 đến 17.0)",
+          sub: "Không bao giờ hết hạn 7 ngày trên iPhone hỗ trợ TrollStore.",
           href: "apple-magnifier://install?url=" + encIpa9,
           cta: "Cài qua TrollStore",
           secHref: IPA9_URL,
@@ -202,14 +220,18 @@
               return;
             }
             applyPreset({
-              title: "Cài bằng nguồn không cần máy tính",
-              sub: "Liên kết OTA Apple Developer hiện chưa kích hoạt trên kho công khai. Bạn có thể cài trực tiếp trên iPhone qua SideStore hoặc tự nhập liên kết ký OTA của bạn.",
-              href: "sidestore://source?url=" + encSource,
-              cta: "Thêm nguồn vào SideStore",
-              secHref: "./index.html#tab-ota",
-              secLabel: "Tạo liên kết OTA riêng",
+              title: "Cài trực tiếp bằng Safari (Không cần Sideloadly / TrollStore)",
+              sub: "Kho công khai chưa nạp chứng chỉ Apple Developer, nên bạn có thể tải file .ipa về iPhone rồi ký ngay trên Safari Web Signer để iPhone hiện hộp thoại Cài đặt.",
+              href: IPA9_URL,
+              cta: "1. Tải .ipa về Tệp iPhone",
+              secHref: "https://sign.ipasign.cc/",
+              secLabel: "2. Mở trình ký Safari (IPASign Web)",
               autoLaunch: false
             });
+            document.getElementById("steps-list").innerHTML =
+              "<li>Nhấn <strong>1. Tải .ipa về Tệp iPhone</strong> để lưu <code>VNSpamShield-Unsigned.ipa</code> trong ứng dụng Tệp (Files).</li>" +
+              "<li>Nhấn <strong>2. Mở trình ký Safari (IPASign Web)</strong>, chọn file vừa tải và nạp chứng chỉ cá nhân (hoặc yêu cầu chủ kho bật OTA/TestFlight).</li>" +
+              "<li>Sau khi ký xong, Safari hiện hộp thoại <strong>Cài đặt</strong> giống App Store. Mở <strong>Cài đặt → Điện thoại → Chặn cuộc gọi &amp; ID</strong> bật đủ 9 kênh.</li>";
           })
           .catch(function () {
             applyPreset(presets["sidestore-source"]);

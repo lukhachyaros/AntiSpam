@@ -41,7 +41,7 @@
         {
           "version": "1.0.0",
           "buildVersion": "1",
-          "date": "2026-12-17T10:22:16Z",
+          "date": "2026-12-17T10:38:23Z",
           "localizedDescription": "Tối ưu 9 kênh × 460.000 số giúp iOS 27 nạp CallKit ổn định không vượt giới hạn RAM.",
           "downloadURL": "https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-Unsigned.ipa",
           "size": 1508206,
@@ -50,7 +50,7 @@
         }
       ],
       "version": "1.0.0",
-      "versionDate": "2026-12-17T10:22:16Z",
+      "versionDate": "2026-12-17T10:38:23Z",
       "versionDescription": "Tối ưu 9 kênh × 460.000 số cho iOS 27.",
       "downloadURL": "https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-Unsigned.ipa",
       "size": 1508206
@@ -84,7 +84,7 @@
         {
           "version": "1.0.0",
           "buildVersion": "1",
-          "date": "2026-12-17T10:22:16Z",
+          "date": "2026-12-17T10:38:23Z",
           "localizedDescription": "Phiên bản 6 kênh × 685.000 số giúp giảm số App ID khi dùng Free Apple ID.",
           "downloadURL": "https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-6Kenh-Unsigned.ipa",
           "size": 1296076,
@@ -93,7 +93,7 @@
         }
       ],
       "version": "1.0.0",
-      "versionDate": "2026-12-17T10:22:16Z",
+      "versionDate": "2026-12-17T10:38:23Z",
       "versionDescription": "Phiên bản 6 kênh × 685.000 số cho Free Apple ID.",
       "downloadURL": "https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-6Kenh-Unsigned.ipa",
       "size": 1296076
@@ -104,7 +104,7 @@
       "title": "VNSpamShield 9 Kênh tối ưu iOS 27 đã sẵn sàng",
       "identifier": "vnspamshield-release-1.0.0-1",
       "caption": "Chia 9 kênh × 460.000 số giúp CallKit nạp mượt trên cả iOS 27 mới nhất.",
-      "date": "2026-12-17T10:22:16Z",
+      "date": "2026-12-17T10:38:23Z",
       "tintColor": "#2B5B3F",
       "imageURL": "https://raw.githubusercontent.com/lukhachyaros/AntiSpam/gh-pages/assets/hero-banner.png",
       "appID": "com.vnspamshield.app",

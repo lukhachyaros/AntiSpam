@@ -138,7 +138,7 @@ def render_html_to_png(
             "--hide-scrollbars",
             f"--user-data-dir={profile_dir}",
             f"--force-device-scale-factor={scale}",
-            f"--window-size={viewport_w},{viewport_h}",
+            f"--window-size={viewport_w + 120},{viewport_h + 160}",
             f"--screenshot={raw_png}",
             html_file.as_uri(),
         ]
@@ -152,7 +152,9 @@ def render_html_to_png(
 
         with Image.open(raw_png) as img:
             rgb = img.convert("RGB")
-            if rgb.size != (target_w, target_h):
+            if rgb.width >= target_w and rgb.height >= target_h:
+                rgb = rgb.crop((0, 0, target_w, target_h))
+            elif rgb.size != (target_w, target_h):
                 rgb = rgb.resize((target_w, target_h), Image.Resampling.LANCZOS)
             rgb.save(out_path, optimize=True)
         return True
@@ -568,7 +570,7 @@ def build_hero_banner_html(icon_b64: str, qr_b64: str, summary: dict) -> str:
 <style>
 * {{ box-sizing: border-box; margin: 0; padding: 0; }}
 html, body {{
-  width: 600px;
+  width: 640px;
   height: 280px;
   overflow: hidden;
   background: #F4EFE6;
@@ -577,15 +579,16 @@ html, body {{
   -webkit-font-smoothing: antialiased;
 }}
 .wrap {{
-  width: 600px;
+  width: 640px;
   height: 280px;
-  padding: 24px 26px;
+  padding: 22px 28px;
   display: grid;
-  grid-template-columns: 1fr 164px;
+  grid-template-columns: minmax(0, 1fr) 156px;
   gap: 20px;
   align-items: center;
   background: linear-gradient(135deg, #F6F3EC 0%, #EDE7DA 100%);
   border: 1px solid #DCD5C7;
+  border-radius: 16px;
 }}
 .brand {{
   display: flex;
@@ -616,7 +619,7 @@ html, body {{
 }}
 .facts {{
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 6px;
 }}
 .fact {{
@@ -678,7 +681,7 @@ html, body {{
   <div class="qr-card">
     <img src="data:image/png;base64,{qr_b64}" alt="Mã QR cài đặt">
     <div class="qr-label">Quét Camera iPhone</div>
-    <div class="qr-sub">Mở trang tải App Store / SideStore</div>
+    <div class="qr-sub">Mở trang cài trực tiếp Safari</div>
   </div>
 </div>
 </body>
@@ -698,7 +701,7 @@ def pil_fallback_screens(summary: dict) -> None:
         draw.text((40, 60), title, fill="#111827", font=font)
         img.save(ASSETS_DIR / name, optimize=True)
 
-    hero = Image.new("RGB", (1200, 560), "#F4EFE6")
+    hero = Image.new("RGB", (1280, 560), "#F4EFE6")
     draw = ImageDraw.Draw(hero)
     draw.text((60, 80), "VNSpamShield - Chan cuoc goi rac Viet Nam", fill="#1C1917", font=font)
     hero.save(ASSETS_DIR / "hero-banner.png", optimize=True)
@@ -720,7 +723,7 @@ def main() -> int:
         ("demo-1-rules.png", build_demo1_html(summary), 390, 760, 780, 1520),
         ("demo-2-check.png", build_demo2_html(), 390, 760, 780, 1520),
         ("demo-3-ios-settings.png", build_demo3_html(), 390, 760, 780, 1520),
-        ("hero-banner.png", build_hero_banner_html(icon_b64, qr_b64, summary), 600, 280, 1200, 560),
+        ("hero-banner.png", build_hero_banner_html(icon_b64, qr_b64, summary), 640, 280, 1280, 560),
     ]
 
     for filename, doc, vw, vh, tw, th in targets:

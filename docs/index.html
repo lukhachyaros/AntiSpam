@@ -89,92 +89,76 @@
     <section class="sec-band" id="cai-dat">
       <div class="container">
         <div class="head-block">
-          <h2>Cài trực tiếp giống App Store</h2>
-          <p class="lead">Mở bằng Safari trên iPhone và chọn một cách cài không cần máy tính.</p>
+          <h2>Cài trực tiếp trên iPhone</h2>
+          <p class="lead">Chọn trình duyệt Safari, TrollStore hoặc công cụ ký có sẵn.</p>
         </div>
 
         <div class="webview-alert" id="store-webview-alert" role="alert" hidden>
           Bạn đang mở trong Zalo hoặc Messenger. Hãy chọn Mở bằng Safari ở góc màn hình.
         </div>
 
-        <div class="seg" role="tablist" aria-label="Phương thức cài đặt trên iPhone">
-          <button type="button" class="seg__btn" role="tab" id="tab-sidestore" aria-selected="true" aria-controls="panel-sidestore">SideStore (Miễn phí)</button>
-          <button type="button" class="seg__btn" role="tab" id="tab-feather" aria-selected="false" aria-controls="panel-feather" tabindex="-1">Feather, AltStore &amp; TrollStore</button>
-          <button type="button" class="seg__btn" role="tab" id="tab-ota" aria-selected="false" aria-controls="panel-ota" tabindex="-1">Safari OTA / TestFlight</button>
+        <div class="install-grid">
+          <article class="entry-notebook" id="panel-ota">
+            <div class="entry-notebook__head">
+              <h3 class="entry-notebook__title">Safari trực tiếp</h3>
+              <span class="entry-notebook__tag" id="ota-state-chip">Không cần PC</span>
+            </div>
+            <div class="entry-notebook__body">
+              <p id="ota-description">Dùng OTA, TestFlight hoặc ký web trên Safari.</p>
+              <div class="entry-actions" id="ota-live-actions">
+                <a class="btn" id="live-itms-btn" href="./install.html?method=ota">Mở Safari OTA / Web Signer</a>
+                <a class="btn" id="live-tf-btn" href="https://testflight.apple.com/" hidden>Mở TestFlight</a>
+                <a class="btn" href="https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-Unsigned.ipa">Tải .ipa về Tệp iPhone</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="entry-notebook" id="panel-feather">
+            <div class="entry-notebook__head">
+              <h3 class="entry-notebook__title">TrollStore &amp; ESign</h3>
+              <span class="entry-notebook__tag">1 chạm</span>
+            </div>
+            <div class="entry-notebook__body">
+              <p>TrollStore vĩnh viễn hoặc ESign, Feather, Scarlet.</p>
+              <div class="entry-actions entry-actions--pair">
+                <a class="btn" href="apple-magnifier://install?url=https%3A%2F%2Fgithub.com%2Flukhachyaros%2FAntiSpam%2Freleases%2Flatest%2Fdownload%2FVNSpamShield-Unsigned.ipa">TrollStore</a>
+                <a class="btn" href="esign://addsource?url=https%3A%2F%2Fraw.githubusercontent.com%2Flukhachyaros%2FAntiSpam%2Fgh-pages%2Fsource.json">ESign</a>
+                <a class="btn" href="feather://source/https%3A%2F%2Fraw.githubusercontent.com%2Flukhachyaros%2FAntiSpam%2Fgh-pages%2Fsource.json">Feather</a>
+                <a class="btn" href="scarlet://install?url=https%3A%2F%2Fgithub.com%2Flukhachyaros%2FAntiSpam%2Freleases%2Flatest%2Fdownload%2FVNSpamShield-Unsigned.ipa">Scarlet</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="entry-notebook" id="panel-sidestore">
+            <div class="entry-notebook__head">
+              <h3 class="entry-notebook__title">SideStore &amp; AltStore</h3>
+              <span class="entry-notebook__tag">Miễn phí</span>
+            </div>
+            <div class="entry-notebook__body">
+              <p>Tự cài và gia hạn miễn phí trên iPhone.</p>
+              <div class="entry-actions">
+                <a class="btn" href="sidestore://source?url=https%3A%2F%2Fraw.githubusercontent.com%2Flukhachyaros%2FAntiSpam%2Fgh-pages%2Fsource.json">Thêm nguồn SideStore</a>
+                <a class="btn" href="altstore://source?url=https%3A%2F%2Fraw.githubusercontent.com%2Flukhachyaros%2FAntiSpam%2Fgh-pages%2Fsource.json">Mở trong AltStore</a>
+                <a class="btn" href="https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-6Kenh-Unsigned.ipa">Tải bản 6 Kênh (Free ID)</a>
+              </div>
+            </div>
+          </article>
         </div>
 
-        <article class="entry-notebook" role="tabpanel" id="panel-sidestore" aria-labelledby="tab-sidestore">
-          <div class="entry-notebook__head">
-            <h3 class="entry-notebook__title">Cài qua SideStore trên iPhone</h3>
-            <span class="entry-notebook__tag">Tự gia hạn trên máy</span>
-          </div>
-          <div class="entry-notebook__body">
-            <ol class="entry-steps">
-              <li>Nhấn Thêm nguồn vào SideStore rồi chọn Cài đặt ngay trong app.</li>
-              <li>Tài khoản Free Apple ID có thể chọn bản dự phòng 6 Kênh.</li>
-              <li>Vào Cài đặt, Điện thoại, Chặn cuộc gọi &amp; ID và bật đủ 9 kênh.</li>
-            </ol>
-            <div class="entry-actions">
-              <a class="btn" href="sidestore://source?url=https%3A%2F%2Fraw.githubusercontent.com%2Flukhachyaros%2FAntiSpam%2Fgh-pages%2Fsource.json">
-                <span>Thêm nguồn vào SideStore</span>
-              </a>
-              <a class="btn" href="sidestore://install?url=https%3A%2F%2Fgithub.com%2Flukhachyaros%2FAntiSpam%2Freleases%2Flatest%2Fdownload%2FVNSpamShield-Unsigned.ipa">
-                <span>Cài bản 9 Kênh</span>
-              </a>
-              <a class="btn" href="https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-6Kenh-Unsigned.ipa">
-                <span>Tải bản 6 Kênh</span>
-              </a>
+        <div class="ota-strip" id="tab-ota">
+          <div class="ota-form">
+            <label for="custom-ipa-url">Link .ipa HTTPS tạo manifest.plist</label>
+            <div class="ota-form__row">
+              <input class="field-input" id="custom-ipa-url" type="url" inputmode="url" placeholder="https://domain.com/VNSpamShield-Signed.ipa">
+              <button type="button" class="btn" id="build-manifest-btn">Tạo manifest.plist</button>
             </div>
+            <p class="helper-slot" id="ota-helper" role="status"></p>
           </div>
-        </article>
-
-        <article class="entry-notebook" role="tabpanel" id="panel-feather" aria-labelledby="tab-feather" hidden>
-          <div class="entry-notebook__head">
-            <h3 class="entry-notebook__title">Feather, AltStore &amp; TrollStore</h3>
-            <span class="entry-notebook__tag">Mở kho nguồn chung</span>
+          <div class="ota-strip__extra">
+            <span class="caption">Kho cho ESign, Feather, SideStore</span>
+            <button type="button" class="btn" id="copy-source-btn">Sao chép source.json</button>
           </div>
-          <div class="entry-notebook__body">
-            <ol class="entry-steps">
-              <li>Feather nhập trực tiếp kho nguồn để ký chứng chỉ cá nhân.</li>
-              <li>AltStore tự làm mới mỗi 7 ngày qua Wi-Fi cùng mạng.</li>
-              <li>TrollStore cài vĩnh viễn không cần gia hạn hàng tuần.</li>
-            </ol>
-            <div class="entry-actions">
-              <a class="btn" href="feather://source/https%3A%2F%2Fraw.githubusercontent.com%2Flukhachyaros%2FAntiSpam%2Fgh-pages%2Fsource.json">
-                <span>Mở trong Feather</span>
-              </a>
-              <a class="btn" href="altstore://source?url=https%3A%2F%2Fraw.githubusercontent.com%2Flukhachyaros%2FAntiSpam%2Fgh-pages%2Fsource.json">
-                <span>Mở trong AltStore</span>
-              </a>
-              <a class="btn" href="apple-magnifier://install?url=https%3A%2F%2Fgithub.com%2Flukhachyaros%2FAntiSpam%2Freleases%2Flatest%2Fdownload%2FVNSpamShield-Unsigned.ipa">
-                <span>Cài bằng TrollStore</span>
-              </a>
-            </div>
-          </div>
-        </article>
-
-        <article class="entry-notebook" role="tabpanel" id="panel-ota" aria-labelledby="tab-ota" hidden>
-          <div class="entry-notebook__head">
-            <h3 class="entry-notebook__title">Safari OTA &amp; TestFlight</h3>
-            <span class="entry-notebook__tag" id="ota-state-chip">Chưa bật chữ ký công khai</span>
-          </div>
-          <div class="entry-notebook__body">
-            <div class="ota-form">
-              <p id="ota-description">Dán link HTTPS tới file .ipa đã ký riêng để tạo file manifest.plist cài qua Safari.</p>
-              <label for="custom-ipa-url">Liên kết HTTPS tới file .ipa đã ký</label>
-              <div class="ota-form__row">
-                <input class="field-input" id="custom-ipa-url" type="url" inputmode="url" placeholder="https://domain.com/VNSpamShield-Signed.ipa">
-                <button type="button" class="btn" id="build-manifest-btn">Tạo manifest.plist</button>
-              </div>
-              <p class="helper-slot" id="ota-helper" role="status"></p>
-            </div>
-            <div class="entry-actions" id="ota-live-actions">
-              <a class="btn" id="live-itms-btn" href="./install.html?method=ota" aria-disabled="true">Cài qua Safari OTA</a>
-              <a class="btn" id="live-tf-btn" href="https://testflight.apple.com/" hidden>Mở TestFlight</a>
-              <button type="button" class="btn" id="copy-source-btn">Sao chép source.json</button>
-            </div>
-          </div>
-        </article>
+        </div>
       </div>
     </section>
 
@@ -342,28 +326,6 @@
         }
       });
 
-      /* Switcher tabs */
-      const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
-      function activateTab(tab) {
-        tabs.forEach(function (t) {
-          const selected = t === tab;
-          t.setAttribute("aria-selected", selected ? "true" : "false");
-          t.tabIndex = selected ? 0 : -1;
-          const panel = document.getElementById(t.getAttribute("aria-controls"));
-          if (panel) panel.hidden = !selected;
-        });
-      }
-      tabs.forEach(function (tab, index) {
-        tab.addEventListener("click", function () { activateTab(tab); });
-        tab.addEventListener("keydown", function (ev) {
-          if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
-          ev.preventDefault();
-          const next = ev.key === "ArrowRight" ? tabs[(index + 1) % tabs.length] : tabs[(index - 1 + tabs.length) % tabs.length];
-          next.focus();
-          activateTab(next);
-        });
-      });
-
       /* Fetch live ota-status.json */
       fetch("./ota-status.json", { cache: "no-store" })
         .then(function (res) { return res.json(); })
@@ -377,7 +339,7 @@
 
           if (status.signedOtaAvailable && status.itmsServicesUrl) {
             itmsBtn.href = status.itmsServicesUrl;
-            itmsBtn.removeAttribute("aria-disabled");
+            itmsBtn.textContent = "Cài trực tiếp qua Safari OTA";
             otaChip.textContent = "OTA Safari đã sẵn sàng";
             heroBtn.href = status.itmsServicesUrl;
             heroLabel.textContent = "Cài trực tiếp bằng Safari";
