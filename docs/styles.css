@@ -589,6 +589,52 @@
   white-space: nowrap;
 }
 
+/* PC helper dialog for iOS-only scheme links */
+.pc-dialog {
+  border: none;
+  padding: 0;
+  max-width: 36rem;
+  width: calc(100% - var(--space-xl));
+  border-radius: var(--radius-entry);
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  box-shadow: 0 0 0 1px var(--color-ink), var(--shadow-lift);
+}
+
+.pc-dialog::backdrop {
+  background: color-mix(in oklab, var(--color-ink) 45%, transparent);
+}
+
+.pc-dialog__inner {
+  padding: var(--space-xl);
+  display: grid;
+  gap: var(--space-md);
+}
+
+.pc-dialog__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.pc-dialog__grid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-lg);
+  align-items: center;
+}
+
+.pc-dialog__qr {
+  border-radius: var(--radius-card);
+  border: var(--rule-hair) solid var(--color-rule);
+}
+
+.pc-dialog__actions {
+  display: grid;
+  gap: var(--space-xs);
+}
+
 /* Responsive adjustments */
 @media (max-width: 60rem) {
   .hero {
@@ -642,6 +688,7 @@
   .figures,
   .screen-grid,
   .entry-actions--pair,
+  .pc-dialog__grid,
   .ota-form__row {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -20,6 +20,9 @@
     .redirect-card h1 { font-size: var(--text-2xl); max-width: 24ch; }
     .muted { color: var(--color-muted); }
     .alert-box { padding: var(--space-md); border-radius: var(--radius-card); background: var(--color-accent-soft); border: 1px solid var(--color-accent); color: var(--color-ink); }
+    .pc-box { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-md); align-items: center; padding: var(--space-md); border-radius: var(--radius-card); background: var(--color-paper); border: 1px solid var(--color-rule); }
+    .pc-box img { border-radius: var(--radius-pill); border: 1px solid var(--color-rule); }
+    @media (max-width: 40rem) { .pc-box { grid-template-columns: minmax(0, 1fr); } }
     .actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs); min-height: 48px; padding: 0 var(--space-lg); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-pill); background: var(--color-paper-2); color: var(--color-ink); font-weight: 500; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
     .btn:hover { background: var(--color-paper-3); }
@@ -45,10 +48,17 @@
         <strong>Cảnh báo trình duyệt trong ứng dụng:</strong> Bạn đang mở liên kết từ Zalo, Messenger hoặc ứng dụng khác. Hãy nhấn biểu tượng ba chấm hoặc biểu tượng la bàn để chọn <strong>Mở bằng Safari</strong> trước khi bấm cài đặt.
       </div>
 
+      <div class="pc-box" id="pc-notice" hidden>
+        <img src="./assets/qr-install.png" width="132" height="132" alt="Mã QR cài đặt trên iPhone">
+        <p><strong>Bạn đang mở trên máy tính (PC).</strong> Giao thức cài trực tiếp chỉ chạy trên Safari của iPhone. Hãy quét mã QR bên cạnh bằng Camera iPhone, hoặc tải file <code>.ipa</code> về PC bên dưới.</p>
+      </div>
+
       <div class="actions">
         <a id="primary-action" class="btn btn--primary" href="https://raw.githack.com/lukhachyaros/AntiSpam/gh-pages/index.html#cai-dat">Mở trình cài đặt ngay</a>
         <a id="secondary-action" class="btn" href="./index.html#cai-dat">Xem toàn bộ cửa hàng cài đặt</a>
+        <button type="button" class="btn" id="copy-iphone-link-btn" hidden>Sao chép link gửi sang iPhone</button>
       </div>
+      <p class="muted" id="copy-feedback" role="status" hidden></p>
 
       <ol class="guide-list" id="steps-list">
         <li>Đảm bảo bạn đang mở trang này trong trình duyệt <strong>Safari</strong> trên iPhone.</li>
@@ -176,15 +186,48 @@
       function applyPreset(cfg) {
         const primary = document.getElementById("primary-action");
         const secondary = document.getElementById("secondary-action");
+        const pcNotice = document.getElementById("pc-notice");
+        const copyBtn = document.getElementById("copy-iphone-link-btn");
+        const copyFeedback = document.getElementById("copy-feedback");
+
         document.getElementById("page-title").textContent = cfg.title;
         document.getElementById("page-sub").textContent = cfg.sub;
+        document.getElementById("target-preview").textContent = cfg.href;
+
+        const appleMobile = (/iPhone|iPad|iPod/i.test(ua)) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+        const isCustomScheme = /^(sidestore|altstore|esign|feather|scarlet|apple-magnifier|itms-services):\/\//i.test(cfg.href);
+
+        if (!appleMobile && isCustomScheme) {
+          pcNotice.hidden = false;
+          copyBtn.hidden = false;
+          primary.href = (method === "sidestore-6") ? IPA6_URL : IPA9_URL;
+          primary.textContent = "Tải file .ipa về PC";
+          secondary.href = "./index.html#cai-dat";
+          secondary.textContent = "Xem tất cả cách cài đặt";
+          copyBtn.onclick = function () {
+            const shareUrl = window.location.href;
+            copyFeedback.hidden = false;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(shareUrl).then(function () {
+                copyFeedback.textContent = "Đã sao chép liên kết cho iPhone!";
+              }).catch(function () {
+                copyFeedback.textContent = shareUrl;
+              });
+            } else {
+              copyFeedback.textContent = shareUrl;
+            }
+          };
+          return;
+        }
+
+        pcNotice.hidden = true;
+        copyBtn.hidden = true;
         primary.href = cfg.href;
         primary.textContent = cfg.cta;
         secondary.href = cfg.secHref;
         secondary.textContent = cfg.secLabel;
-        document.getElementById("target-preview").textContent = cfg.href;
 
-        if (cfg.autoLaunch && /iPhone|iPad|iPod/i.test(ua)) {
+        if (cfg.autoLaunch && appleMobile) {
           window.setTimeout(function () {
             window.location.href = cfg.href;
           }, 350);

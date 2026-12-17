@@ -121,10 +121,10 @@
             <div class="entry-notebook__body">
               <p>TrollStore vĩnh viễn hoặc ESign, Feather, Scarlet.</p>
               <div class="entry-actions entry-actions--pair">
-                <a class="btn" href="apple-magnifier://install?url=https%3A%2F%2Fgithub.com%2Flukhachyaros%2FAntiSpam%2Freleases%2Flatest%2Fdownload%2FVNSpamShield-Unsigned.ipa">TrollStore</a>
-                <a class="btn" href="esign://addsource?url=https%3A%2F%2Fraw.githubusercontent.com%2Flukhachyaros%2FAntiSpam%2Fgh-pages%2Fsource.json">ESign</a>
-                <a class="btn" href="feather://source/https%3A%2F%2Fraw.githubusercontent.com%2Flukhachyaros%2FAntiSpam%2Fgh-pages%2Fsource.json">Feather</a>
-                <a class="btn" href="scarlet://install?url=https%3A%2F%2Fgithub.com%2Flukhachyaros%2FAntiSpam%2Freleases%2Flatest%2Fdownload%2FVNSpamShield-Unsigned.ipa">Scarlet</a>
+                <a class="btn" data-method="trollstore" data-tool="TrollStore" href="apple-magnifier://install?url=https%3A%2F%2Fgithub.com%2Flukhachyaros%2FAntiSpam%2Freleases%2Flatest%2Fdownload%2FVNSpamShield-Unsigned.ipa">TrollStore</a>
+                <a class="btn" data-method="esign" data-tool="ESign" href="esign://addsource?url=https%3A%2F%2Fraw.githubusercontent.com%2Flukhachyaros%2FAntiSpam%2Fgh-pages%2Fsource.json">ESign</a>
+                <a class="btn" data-method="feather" data-tool="Feather" href="feather://source/https%3A%2F%2Fraw.githubusercontent.com%2Flukhachyaros%2FAntiSpam%2Fgh-pages%2Fsource.json">Feather</a>
+                <a class="btn" data-method="scarlet" data-tool="Scarlet" href="scarlet://install?url=https%3A%2F%2Fgithub.com%2Flukhachyaros%2FAntiSpam%2Freleases%2Flatest%2Fdownload%2FVNSpamShield-Unsigned.ipa">Scarlet</a>
               </div>
             </div>
           </article>
@@ -136,10 +136,11 @@
             </div>
             <div class="entry-notebook__body">
               <p>Tự cài và gia hạn miễn phí trên iPhone.</p>
-              <div class="entry-actions">
-                <a class="btn" href="sidestore://source?url=https%3A%2F%2Fraw.githubusercontent.com%2Flukhachyaros%2FAntiSpam%2Fgh-pages%2Fsource.json">Thêm nguồn SideStore</a>
-                <a class="btn" href="altstore://source?url=https%3A%2F%2Fraw.githubusercontent.com%2Flukhachyaros%2FAntiSpam%2Fgh-pages%2Fsource.json">Mở trong AltStore</a>
-                <a class="btn" href="https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-6Kenh-Unsigned.ipa">Tải bản 6 Kênh (Free ID)</a>
+              <div class="entry-actions entry-actions--pair">
+                <a class="btn" data-method="sidestore-source" data-tool="SideStore" href="sidestore://source?url=https%3A%2F%2Fraw.githubusercontent.com%2Flukhachyaros%2FAntiSpam%2Fgh-pages%2Fsource.json">Nguồn SideStore</a>
+                <a class="btn" data-method="sidestore" data-tool="SideStore (9 Kênh)" href="sidestore://install?url=https%3A%2F%2Fgithub.com%2Flukhachyaros%2FAntiSpam%2Freleases%2Flatest%2Fdownload%2FVNSpamShield-Unsigned.ipa">Cài 9 Kênh</a>
+                <a class="btn" data-method="altstore-source" data-tool="AltStore" href="altstore://source?url=https%3A%2F%2Fraw.githubusercontent.com%2Flukhachyaros%2FAntiSpam%2Fgh-pages%2Fsource.json">Nguồn AltStore</a>
+                <a class="btn" href="https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-6Kenh-Unsigned.ipa">Bản 6 Kênh IPA</a>
               </div>
             </div>
           </article>
@@ -284,9 +285,33 @@
     </div>
   </footer>
 
+  <dialog class="pc-dialog" id="pc-helper-dialog" aria-labelledby="pc-dialog-title">
+    <div class="pc-dialog__inner">
+      <div class="pc-dialog__head">
+        <h3 id="pc-dialog-title">Mở trên iPhone</h3>
+        <button type="button" class="btn" id="pc-dialog-close">Đóng</button>
+      </div>
+      <p id="pc-dialog-desc">Nút này dùng giao thức riêng của iPhone nên trình duyệt PC không mở trực tiếp. Quét mã QR bên dưới bằng Camera iPhone hoặc tải file .ipa về máy tính.</p>
+      <div class="pc-dialog__grid">
+        <img class="pc-dialog__qr" src="./assets/qr-install.png" width="148" height="148" alt="Mã QR mở trang cài đặt trên iPhone" loading="lazy">
+        <div class="pc-dialog__actions">
+          <a class="btn btn--primary" id="pc-dialog-ipa" href="https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-Unsigned.ipa">Tải .ipa 9 Kênh về PC</a>
+          <button type="button" class="btn" id="pc-dialog-copy-link">Sao chép link gửi sang iPhone</button>
+          <button type="button" class="btn" id="pc-dialog-copy-source">Sao chép URL source.json</button>
+        </div>
+      </div>
+      <p class="helper-slot" id="pc-dialog-status" role="status"></p>
+    </div>
+  </dialog>
+
   <script>
     (function () {
       const SOURCE_URL = "https://raw.githubusercontent.com/lukhachyaros/AntiSpam/gh-pages/source.json";
+      const INSTALL_BASE = "https://raw.githack.com/lukhachyaros/AntiSpam/gh-pages/install.html?method=";
+      const ua = navigator.userAgent || "";
+      function isAppleMobile() {
+        return (/iPhone|iPad|iPod/i.test(ua)) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+      }
       const PREFIXES = [
         { prefix: "02489", note: "Đầu số spam cố định Hà Nội", channel: "Kênh 1 đến 3" },
         { prefix: "02889", note: "Đầu số spam cố định TP.HCM", channel: "Kênh 3 đến 5" },
@@ -386,18 +411,74 @@
         otaHelper.textContent = "Đã tải xuống file manifest.plist riêng. Đăng file này lên HTTPS rồi gọi itms-services://?action=download-manifest&url=...";
       });
 
+      /* Copy text helper */
+      function copyText(text, statusEl, okMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            statusEl.textContent = okMsg;
+          }).catch(function () {
+            statusEl.textContent = text;
+          });
+        } else {
+          statusEl.textContent = text;
+        }
+      }
+
       /* Copy source.json button */
       const copySourceBtn = document.getElementById("copy-source-btn");
       copySourceBtn.addEventListener("click", function () {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(SOURCE_URL).then(function () {
-            otaHelper.textContent = "Đã sao chép URL kho nguồn vào khay nhớ tạm.";
-          }).catch(function () {
-            otaHelper.textContent = SOURCE_URL;
-          });
-        } else {
-          otaHelper.textContent = SOURCE_URL;
+        copyText(SOURCE_URL, otaHelper, "Đã sao chép URL kho nguồn vào khay nhớ tạm.");
+      });
+
+      /* PC handler for iOS-only custom scheme links */
+      const pcDialog = document.getElementById("pc-helper-dialog");
+      const pcTitle = document.getElementById("pc-dialog-title");
+      const pcClose = document.getElementById("pc-dialog-close");
+      const pcCopyLink = document.getElementById("pc-dialog-copy-link");
+      const pcCopySource = document.getElementById("pc-dialog-copy-source");
+      const pcStatus = document.getElementById("pc-dialog-status");
+      let currentIphoneUrl = INSTALL_BASE + "sidestore-source";
+
+      document.querySelectorAll("a[href]").forEach(function (link) {
+        const href = link.getAttribute("href") || "";
+        if (!/^(sidestore|altstore|esign|feather|scarlet|apple-magnifier|itms-services):\/\//i.test(href)) {
+          return;
         }
+        link.addEventListener("click", function (ev) {
+          if (isAppleMobile()) {
+            return;
+          }
+          ev.preventDefault();
+          const toolName = link.getAttribute("data-tool") || link.textContent.trim();
+          const method = link.getAttribute("data-method") || "sidestore-source";
+          currentIphoneUrl = INSTALL_BASE + encodeURIComponent(method);
+          pcTitle.textContent = "Mở trên iPhone: " + toolName;
+          pcStatus.textContent = "";
+          if (typeof pcDialog.showModal === "function") {
+            pcDialog.showModal();
+          } else {
+            pcDialog.setAttribute("open", "");
+          }
+        });
+      });
+
+      pcClose.addEventListener("click", function () {
+        if (typeof pcDialog.close === "function") {
+          pcDialog.close();
+        } else {
+          pcDialog.removeAttribute("open");
+        }
+      });
+      pcDialog.addEventListener("click", function (ev) {
+        if (ev.target === pcDialog && typeof pcDialog.close === "function") {
+          pcDialog.close();
+        }
+      });
+      pcCopyLink.addEventListener("click", function () {
+        copyText(currentIphoneUrl, pcStatus, "Đã sao chép liên kết cài đặt để gửi sang Safari iPhone.");
+      });
+      pcCopySource.addEventListener("click", function () {
+        copyText(SOURCE_URL, pcStatus, "Đã sao chép URL source.json cho SideStore, ESign hoặc Feather.");
       });
     })();
   </script>
