@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mở trình cài đặt VNSpamShield trên iPhone</title>
+  <meta name="description" content="Trang chuyển tiếp cài đặt trực tiếp VNSpamShield vào iPhone qua SideStore, AltStore, Feather, TrollStore hoặc OTA.">
+  <link rel="apple-touch-icon" href="./assets/app-icon-180.png">
+  <link rel="icon" type="image/png" href="./assets/app-icon-512.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./tokens.css">
+  <link rel="stylesheet" href="./base.css">
+  <style>
+    .redirect-page { min-height: 100dvh; display: grid; place-items: center; padding: var(--space-lg) 0; }
+    .redirect-card { width: min(100%, 40rem); background: var(--color-paper-2); border-radius: var(--radius-entry); box-shadow: 0 0 0 1px var(--color-ink), var(--shadow-lift); padding: var(--space-xl); display: grid; gap: var(--space-lg); }
+    .brand-row { display: flex; align-items: center; gap: var(--space-md); }
+    .brand-row img { width: 64px; height: 64px; border-radius: var(--radius-entry); box-shadow: 0 0 0 1px var(--color-rule); }
+    .redirect-card h1 { font-size: var(--text-2xl); max-width: 24ch; }
+    .muted { color: var(--color-muted); }
+    .alert-box { padding: var(--space-md); border-radius: var(--radius-card); background: var(--color-accent-soft); border: 1px solid var(--color-accent); color: var(--color-ink); }
+    .pc-box { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-md); align-items: center; padding: var(--space-md); border-radius: var(--radius-card); background: var(--color-paper); border: 1px solid var(--color-rule); }
+    .pc-box img { border-radius: var(--radius-pill); border: 1px solid var(--color-rule); }
+    @media (max-width: 40rem) { .pc-box { grid-template-columns: minmax(0, 1fr); } }
+    .actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs); min-height: 48px; padding: 0 var(--space-lg); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-pill); background: var(--color-paper-2); color: var(--color-ink); font-weight: 500; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
+    .btn:hover { background: var(--color-paper-3); }
+    .btn:active { transform: translateY(1px); }
+    .btn--primary { background: var(--color-accent); color: var(--color-accent-ink); border-color: color-mix(in oklab, var(--color-accent) 78%, var(--color-ink)); box-shadow: inset 0 1px 0 color-mix(in oklab, var(--color-sheet) 32%, transparent); }
+    .btn--primary:hover { background: color-mix(in oklab, var(--color-accent) 88%, var(--color-paper)); }
+    .guide-list { margin: 0; padding-left: var(--space-lg); display: grid; gap: var(--space-xs); color: var(--color-ink-2); }
+    .url-code { font-family: var(--font-outlier); font-size: var(--text-xs); background: var(--color-paper); border: 1px solid var(--color-rule); border-radius: var(--radius-pill); padding: var(--space-xs) var(--space-sm); overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <main class="container redirect-page">
+    <article class="redirect-card">
+      <div class="brand-row">
+        <img src="./assets/app-icon-512.png" width="64" height="64" alt="Biểu tượng VNSpamShield">
+        <div>
+          <h1 id="page-title">Đang chuẩn bị cài VNSpamShield</h1>
+          <p class="muted" id="page-sub">Chọn nút bên dưới nếu iPhone chưa tự mở trình cài đặt.</p>
+        </div>
+      </div>
+
+      <div class="alert-box" id="webview-warning" hidden>
+        <strong>Cảnh báo trình duyệt trong ứng dụng:</strong> Bạn đang mở liên kết từ Zalo, Messenger hoặc ứng dụng khác. Hãy nhấn biểu tượng ba chấm hoặc biểu tượng la bàn để chọn <strong>Mở bằng Safari</strong> trước khi bấm cài đặt.
+      </div>
+
+      <div class="pc-box" id="pc-notice" hidden>
+        <img src="./assets/qr-install.png" width="132" height="132" alt="Mã QR cài đặt trên iPhone">
+        <p><strong>Bạn đang mở trên máy tính (PC).</strong> Giao thức cài trực tiếp chỉ chạy trên Safari của iPhone. Hãy quét mã QR bên cạnh bằng Camera iPhone, hoặc tải file <code>.ipa</code> về PC bên dưới.</p>
+      </div>
+
+      <div class="actions">
+        <a id="primary-action" class="btn btn--primary" href="https://antispam.lukhachyaros.workers.dev/#cai-dat">Mở trình cài đặt ngay</a>
+        <a id="secondary-action" class="btn" href="./index.html#cai-dat">Xem toàn bộ cửa hàng cài đặt</a>
+        <button type="button" class="btn" id="copy-iphone-link-btn" hidden>Sao chép link gửi sang iPhone</button>
+      </div>
+      <p class="muted" id="copy-feedback" role="status" hidden></p>
+
+      <ol class="guide-list" id="steps-list">
+        <li>Đảm bảo bạn đang mở trang này trong trình duyệt <strong>Safari</strong> trên iPhone.</li>
+        <li>Nhấn nút màu cam phía trên để chuyển thẳng vào ứng dụng cài đặt trên điện thoại.</li>
+        <li>Sau khi cài xong, vào <strong>Cài đặt → Ứng dụng → Điện thoại → Chặn cuộc gọi &amp; ID</strong> để bật đủ 9 kênh.</li>
+      </ol>
+
+      <div>
+        <p class="muted" style="font-size: var(--text-sm); margin-bottom: var(--space-2xs);">Liên kết đích hiện tại:</p>
+        <div class="url-code" id="target-preview">Đang tải thông tin…</div>
+      </div>
+    </article>
+  </main>
+
+  <script>
+    (function () {
+      const SOURCE_URL = "https://antispam.lukhachyaros.workers.dev/source.json";
+      const REMOTE_OTA_STATUS_URL = "https://raw.githubusercontent.com/lukhachyaros/AntiSpam/gh-pages/ota-status.json";
+      const IPA9_URL = "https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-Unsigned.ipa";
+      const IPA6_URL = "https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-6Kenh-Unsigned.ipa";
+      const APK_FALLBACK_URL = "https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-Android.apk";
+      const encSource = encodeURIComponent(SOURCE_URL);
+      const encIpa9 = encodeURIComponent(IPA9_URL);
+      const encIpa6 = encodeURIComponent(IPA6_URL);
+
+      const ua = navigator.userAgent || "";
+      if (/(Zalo|FBAV|FBAN|Messenger|Line\/|Telegram)/i.test(ua)) {
+        document.getElementById("webview-warning").hidden = false;
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const method = (params.get("method") || "sidestore-source").toLowerCase();
+
+      const presets = {
+        "sidestore": {
+          title: "Cài VNSpamShield bằng SideStore",
+          sub: "Bản 9 kênh tối ưu iOS 27 sẽ mở trực tiếp trong SideStore trên iPhone.",
+          href: "sidestore://install?url=" + encIpa9,
+          cta: "Mở trong SideStore (9 Kênh)",
+          secHref: IPA9_URL,
+          secLabel: "Tải file .ipa 9 Kênh",
+          autoLaunch: true
+        },
+        "sidestore-6": {
+          title: "Cài bản 6 Kênh bằng SideStore",
+          sub: "Dành cho tài khoản Free Apple ID bị giới hạn App ID trong tuần.",
+          href: "sidestore://install?url=" + encIpa6,
+          cta: "Mở trong SideStore (6 Kênh)",
+          secHref: IPA6_URL,
+          secLabel: "Tải file .ipa 6 Kênh",
+          autoLaunch: true
+        },
+        "sidestore-source": {
+          title: "Thêm nguồn VNSpamShield vào SideStore",
+          sub: "Nhấn một chạm để thêm cửa hàng chính thức và tự cập nhật bản mới ngay trên iPhone.",
+          href: "sidestore://source?url=" + encSource,
+          cta: "Thêm nguồn vào SideStore",
+          secHref: "https://sidestore.io/",
+          secLabel: "Chưa có SideStore? Tải tại đây",
+          autoLaunch: true
+        },
+        "altstore": {
+          title: "Cài VNSpamShield bằng AltStore",
+          sub: "Mở thẳng file cài đặt 9 kênh trong AltStore trên iPhone.",
+          href: "altstore://install?url=" + encIpa9,
+          cta: "Mở trong AltStore",
+          secHref: "altstore://source?url=" + encSource,
+          secLabel: "Thêm nguồn AltStore",
+          autoLaunch: true
+        },
+        "altstore-source": {
+          title: "Thêm nguồn VNSpamShield vào AltStore",
+          sub: "Nhấn nút bên dưới để thêm trực tiếp kho ứng dụng VNSpamShield vào AltStore.",
+          href: "altstore://source?url=" + encSource,
+          cta: "Thêm nguồn vào AltStore",
+          secHref: IPA9_URL,
+          secLabel: "Tải file .ipa 9 Kênh",
+          autoLaunch: true
+        },
+        "feather": {
+          title: "Thêm nguồn vào Feather",
+          sub: "Nạp nhanh nguồn chính thức VNSpamShield vào Feather để ký bằng chứng chỉ cá nhân trên iPhone.",
+          href: "feather://source/" + encSource,
+          cta: "Mở trong Feather",
+          secHref: SOURCE_URL,
+          secLabel: "Mở URL source.json",
+          autoLaunch: true
+        },
+        "esign": {
+          title: "Thêm nguồn vào ESign",
+          sub: "Nạp trực tiếp kho ứng dụng VNSpamShield vào ESign ngay trên iPhone.",
+          href: "esign://addsource?url=" + encSource,
+          cta: "Mở trong ESign",
+          secHref: SOURCE_URL,
+          secLabel: "Sao chép / xem source.json",
+          autoLaunch: true
+        },
+        "scarlet": {
+          title: "Cài VNSpamShield qua Scarlet",
+          sub: "Mở thẳng gói cài đặt 9 Kênh tối ưu iOS 27 trong ứng dụng Scarlet.",
+          href: "scarlet://install?url=" + encIpa9,
+          cta: "Mở trong Scarlet",
+          secHref: IPA9_URL,
+          secLabel: "Tải file .ipa 9 Kênh",
+          autoLaunch: true
+        },
+        "trollstore": {
+          title: "Cài vĩnh viễn qua TrollStore (iOS 16.0 đến 17.0)",
+          sub: "Không bao giờ hết hạn 7 ngày trên iPhone hỗ trợ TrollStore.",
+          href: "apple-magnifier://install?url=" + encIpa9,
+          cta: "Cài qua TrollStore",
+          secHref: IPA9_URL,
+          secLabel: "Tải file .ipa 9 Kênh",
+          autoLaunch: true
+        },
+        "ipa": {
+          title: "Tải gói ứng dụng VNSpamShield",
+          sub: "Chọn bản 9 Kênh (khuyên dùng cho iOS 16 đến 27) hoặc bản 6 Kênh cho Free Apple ID.",
+          href: IPA9_URL,
+          cta: "Tải VNSpamShield 9 Kênh (.ipa)",
+          secHref: IPA6_URL,
+          secLabel: "Tải bản dự phòng 6 Kênh",
+          autoLaunch: false
+        },
+        "android": {
+          title: "Tải trực tiếp VNSpamShield cho Android (.apk)",
+          sub: "Cài đặt 1 chạm cho Android 10+. Chặn 4.100.000 số rác tự động 100% Offline, không xin quyền Internet.",
+          href: APK_FALLBACK_URL,
+          cta: "Tải ngay VNSpamShield (.apk)",
+          secHref: "./index.html#cai-dat",
+          secLabel: "Xem toàn bộ cửa hàng cài đặt",
+          autoLaunch: false
+        }
+      };
+
+      function applyPreset(cfg) {
+        const primary = document.getElementById("primary-action");
+        const secondary = document.getElementById("secondary-action");
+        const pcNotice = document.getElementById("pc-notice");
+        const copyBtn = document.getElementById("copy-iphone-link-btn");
+        const copyFeedback = document.getElementById("copy-feedback");
+
+        document.getElementById("page-title").textContent = cfg.title;
+        document.getElementById("page-sub").textContent = cfg.sub;
+        document.getElementById("target-preview").textContent = cfg.href;
+
+        const appleMobile = (/iPhone|iPad|iPod/i.test(ua)) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+        const isCustomScheme = /^(sidestore|altstore|esign|feather|scarlet|apple-magnifier|itms-services):\/\//i.test(cfg.href);
+
+        if (!appleMobile && isCustomScheme) {
+          pcNotice.hidden = false;
+          copyBtn.hidden = false;
+          primary.href = (method === "sidestore-6") ? IPA6_URL : IPA9_URL;
+          primary.textContent = "Tải file .ipa về PC";
+          secondary.href = "./index.html#cai-dat";
+          secondary.textContent = "Xem tất cả cách cài đặt";
+          copyBtn.onclick = function () {
+            const shareUrl = window.location.href;
+            copyFeedback.hidden = false;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(shareUrl).then(function () {
+                copyFeedback.textContent = "Đã sao chép liên kết cho iPhone!";
+              }).catch(function () {
+                copyFeedback.textContent = shareUrl;
+              });
+            } else {
+              copyFeedback.textContent = shareUrl;
+            }
+          };
+          return;
+        }
+
+        pcNotice.hidden = true;
+        copyBtn.hidden = true;
+        primary.href = cfg.href;
+        primary.textContent = cfg.cta;
+        secondary.href = cfg.secHref;
+        secondary.textContent = cfg.secLabel;
+
+        if (cfg.autoLaunch && appleMobile) {
+          window.setTimeout(function () {
+            window.location.href = cfg.href;
+          }, 350);
+        }
+      }
+
+      function handleOtaOrTestFlight(status) {
+        if (method === "testflight" && status && status.testflightAvailable && status.testflightUrl) {
+          applyPreset({
+            title: "Tham gia VNSpamShield qua TestFlight",
+            sub: "Cài đặt chính chủ qua ứng dụng TestFlight của Apple giống hệt App Store.",
+            href: status.testflightUrl,
+            cta: "Mở TestFlight ngay",
+            secHref: "./index.html#cai-dat",
+            secLabel: "Xem lựa chọn khác",
+            autoLaunch: true
+          });
+          return true;
+        }
+        if (status && status.signedOtaAvailable && status.itmsServicesUrl) {
+          applyPreset({
+            title: "Cài trực tiếp bằng Safari (OTA)",
+            sub: "Kho đã có bản .ipa ký sẵn. Nhấn nút cam để iPhone hiện hộp thoại Cài đặt ngay.",
+            href: status.itmsServicesUrl,
+            cta: "Cài đặt trực tiếp vào iPhone",
+            secHref: "./index.html#cai-dat",
+            secLabel: "Tùy chọn SideStore / Feather",
+            autoLaunch: false
+          });
+          return true;
+        }
+        return false;
+      }
+
+      function applyAndroidView(status) {
+        const hasDirectApk = Boolean(status && status.androidAvailable && status.androidApkUrl);
+        const releaseApk = (status && status.androidReleaseApkUrl) ? status.androidReleaseApkUrl : APK_FALLBACK_URL;
+        const primaryUrl = hasDirectApk ? status.androidApkUrl : releaseApk;
+        const sizeMb = (status && typeof status.androidApkSize === "number" && status.androidApkSize > 0)
+          ? " (~" + (status.androidApkSize / (1024 * 1024)).toFixed(1) + " MB)"
+          : "";
+
+        document.title = "Tải trực tiếp VNSpamShield cho Android (.apk)";
+        if (/(Zalo|FBAV|FBAN|Messenger|Line\/|Telegram)/i.test(ua)) {
+          const warnEl = document.getElementById("webview-warning");
+          warnEl.innerHTML =
+            "<strong>Cảnh báo trình duyệt trong ứng dụng:</strong> Bạn đang mở liên kết từ Zalo, Messenger hoặc ứng dụng khác. Hãy nhấn biểu tượng ba chấm ở góc màn hình chọn <strong>Mở bằng trình duyệt (Chrome)</strong> để tải và cài file <code>.apk</code>.";
+        }
+        applyPreset({
+          title: "Tải trực tiếp VNSpamShield cho Android (.apk)",
+          sub: "Cài đặt 1 chạm cho Android 10+" + sizeMb + ". Chặn 4.100.000 số rác tự động 100% Offline, không xin quyền Internet.",
+          href: primaryUrl,
+          cta: "Tải ngay VNSpamShield (.apk)",
+          secHref: hasDirectApk ? releaseApk : "./index.html#cai-dat",
+          secLabel: hasDirectApk ? "Link dự phòng (GitHub Release)" : "Xem toàn bộ cửa hàng cài đặt",
+          autoLaunch: false
+        });
+        document.getElementById("steps-list").innerHTML =
+          "<li>Mở file <code>.apk</code> vừa tải → cho phép <strong>Cài từ nguồn trình duyệt</strong> nếu hệ thống hỏi.</li>" +
+          "<li>Mở app <strong>VNSpamShield</strong> → bấm <strong>Cấp quyền Chặn cuộc gọi rác</strong>.</li>" +
+          "<li>Bật xong chặn <strong>4,1 triệu số</strong> tự động <strong>100% Offline</strong> (không xin quyền Internet).</li>";
+      }
+
+      if (method === "android") {
+        applyAndroidView(null);
+        fetch("./ota-status.json", { cache: "no-store" })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (status) {
+            if (status && status.androidAvailable && status.androidApkUrl) {
+              applyAndroidView(status);
+              return;
+            }
+            return fetch(REMOTE_OTA_STATUS_URL, { cache: "no-store" })
+              .then(function (r) { return r.ok ? r.json() : null; })
+              .then(function (remoteStatus) {
+                if (remoteStatus) {
+                  applyAndroidView(remoteStatus);
+                }
+              })
+              .catch(function () {});
+          })
+          .catch(function () {});
+      } else if (method === "ota" || method === "testflight") {
+        fetch("./ota-status.json", { cache: "no-store" })
+          .then(function (r) { return r.json(); })
+          .then(function (status) {
+            if (handleOtaOrTestFlight(status)) return;
+            return fetch(REMOTE_OTA_STATUS_URL, { cache: "no-store" })
+              .then(function (r) { return r.ok ? r.json() : null; })
+              .then(function (remoteStatus) {
+                if (handleOtaOrTestFlight(remoteStatus)) return;
+                applyPreset({
+                  title: "Cài trực tiếp bằng Safari (Không cần Sideloadly / TrollStore)",
+                  sub: "Kho công khai chưa nạp chứng chỉ Apple Developer, nên bạn có thể tải file .ipa về iPhone rồi ký ngay trên Safari Web Signer để iPhone hiện hộp thoại Cài đặt.",
+                  href: IPA9_URL,
+                  cta: "1. Tải .ipa về Tệp iPhone",
+                  secHref: "https://sign.ipasign.cc/",
+                  secLabel: "2. Mở trình ký Safari (IPASign Web)",
+                  autoLaunch: false
+                });
+                document.getElementById("steps-list").innerHTML =
+                  "<li>Nhấn <strong>1. Tải .ipa về Tệp iPhone</strong> để lưu <code>VNSpamShield-Unsigned.ipa</code> trong ứng dụng Tệp (Files).</li>" +
+                  "<li>Nhấn <strong>2. Mở trình ký Safari (IPASign Web)</strong>, chọn file vừa tải và nạp chứng chỉ cá nhân (hoặc yêu cầu chủ kho bật OTA/TestFlight).</li>" +
+                  "<li>Sau khi ký xong, Safari hiện hộp thoại <strong>Cài đặt</strong> giống App Store. Mở <strong>Cài đặt → Điện thoại → Chặn cuộc gọi &amp; ID</strong> bật đủ 9 kênh.</li>";
+              });
+          })
+          .catch(function () {
+            applyPreset(presets["sidestore-source"]);
+          });
+      } else {
+        applyPreset(presets[method] || presets["sidestore-source"]);
+      }
+    })();
+  </script>
+</body>
+</html>
