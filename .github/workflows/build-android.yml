@@ -32,12 +32,9 @@ jobs:
           java-version: "17"
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
         with:
-          packages: |
-            platform-tools
-            platforms;android-35
-            build-tools;35.0.0
+          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
 
       - name: Cache Gradle packages
         uses: actions/cache@v4
@@ -119,12 +116,13 @@ jobs:
           fi
           test -f "$APK_PATH" || { echo "Release APK not found under $VNSPAM_GRADLE_BUILD_ROOT"; exit 1; }
 
-          BUILD_TOOLS_DIR="$ANDROID_HOME/build-tools/35.0.0"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          BUILD_TOOLS_DIR="$SDK_ROOT/build-tools/35.0.0"
           if [ ! -x "$BUILD_TOOLS_DIR/apksigner" ]; then
-            BUILD_TOOLS_DIR=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
+            BUILD_TOOLS_DIR=$(find "$SDK_ROOT/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
           fi
-          test -x "$BUILD_TOOLS_DIR/apksigner" || { echo "apksigner not found in $ANDROID_HOME/build-tools"; exit 1; }
-          test -x "$BUILD_TOOLS_DIR/aapt2" || { echo "aapt2 not found in $ANDROID_HOME/build-tools"; exit 1; }
+          test -x "$BUILD_TOOLS_DIR/apksigner" || { echo "apksigner not found in $SDK_ROOT/build-tools"; exit 1; }
+          test -x "$BUILD_TOOLS_DIR/aapt2" || { echo "aapt2 not found in $SDK_ROOT/build-tools"; exit 1; }
 
           "$BUILD_TOOLS_DIR/apksigner" verify --verbose --print-certs "$APK_PATH"
 
