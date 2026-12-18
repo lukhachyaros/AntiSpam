@@ -14,9 +14,15 @@
   "unsigned6Url": "https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-6Kenh-Unsigned.ipa",
   "unsigned6Size": 1296076,
   "unsigned6Sha256": "58c4e80eca4e555942362d13540aed82292e981bfb3f40a08183002484a598ff",
+  "androidAvailable": true,
+  "androidApkUrl": "https://antispam.lukhachyaros.workers.dev/VNSpamShield-Android.apk",
+  "androidReleaseApkUrl": "https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-Android.apk",
+  "androidApkSize": 2484661,
+  "androidApkSha256": "b37dcb263ca41609785b246b77e52a99d8aec48eae884513c77dfccf7ab936af",
+  "androidPageUrl": "https://antispam.lukhachyaros.workers.dev/install.html?method=android",
   "sourceJsonUrl": "https://antispam.lukhachyaros.workers.dev/source.json",
   "storeUrl": "https://antispam.lukhachyaros.workers.dev/",
   "version": "1.0.0",
   "build": "1",
-  "updatedAt": "2026-12-17T12:00:50Z"
+  "updatedAt": "2026-12-18T02:51:40Z"
 }

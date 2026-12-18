@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="UnusedResources">
+    <color name="emerald_primary">#2B5B3F</color>
+    <color name="warm_paper">#F4EFE6</color>
+    <color name="launcher_navy">#0D2B52</color>
+    <color name="terracotta_accent">#E05228</color>
+    <color name="ink_primary">#1C1917</color>
+    <color name="surface_card">#FFFFFF</color>
+</resources>

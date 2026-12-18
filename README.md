@@ -1,13 +1,24 @@
 <p align="center">
-  <img src="docs/assets/hero-banner.png" alt="VNSpamShield - Chặn 4.100.000 số cuộc gọi rác trên iPhone" width="820">
+  <img src="docs/assets/hero-banner.png" alt="VNSpamShield - Chặn 4.100.000 số cuộc gọi rác trên iPhone và Android" width="820">
 </p>
 
-<h1 align="center">VNSpamShield — Chặn cuộc gọi rác trên iPhone</h1>
+<h1 align="center">VNSpamShield — Chặn cuộc gọi rác iPhone &amp; Android</h1>
 
 <p align="center">
   Tự động chặn <strong>4.100.000 số rác</strong> từ các đầu số cố định phổ biến tại Việt Nam.<br>
-  Chạy <strong>100% trên máy (Offline)</strong> — không gửi lịch sử cuộc gọi, không cần mạng, hỗ trợ iOS 16 đến iOS 27.
+  Chạy <strong>100% trên máy (Offline)</strong> — không gửi lịch sử cuộc gọi, không xin quyền Internet, hỗ trợ iOS 16–27 và Android 10+.
 </p>
+
+---
+
+## 🤖 Cài trực tiếp trên Android (.apk) — 1 chạm không cần Sideloadly
+
+- 👉 **[Mở trang cài đặt Android (1 chạm)](https://antispam.lukhachyaros.workers.dev/install.html?method=android)**
+- 📦 **[Tải trực tiếp `VNSpamShield-Android.apk` (Cloudflare)](https://antispam.lukhachyaros.workers.dev/VNSpamShield-Android.apk)** · **[Tải từ GitHub Release](https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-Android.apk)**
+
+1. Mở file `.apk` vừa tải → cho phép **Cài đặt từ nguồn trình duyệt** nếu hệ thống hỏi.
+2. Mở app **VNSpamShield** → bấm **Bật quyền Chặn cuộc gọi rác** (`CallScreeningService`).
+3. Bật xong chặn **4.100.000 số** tự động âm thầm **100% Offline** (không xin quyền Internet, Danh bạ hay Nhật ký cuộc gọi).
 
 ---
 
@@ -43,21 +54,25 @@ Mở bằng **Safari trên iPhone** (hoặc quét mã QR bằng Camera) để ch
 
 ---
 
-## 🖼️ Giao diện thực tế trên iPhone
+## 🖼️ Giao diện thực tế trên iPhone & Android
 
 <table>
   <tr>
-    <td align="center" width="33%">
-      <img src="docs/assets/demo-1-rules.png" alt="Tab Đầu số chặn quản lý 4.100.000 số" width="240"><br>
-      <sub><strong>1. Quản lý đầu số chặn</strong><br>Bật tắt từng đầu số và đồng bộ một chạm</sub>
+    <td align="center" width="25%">
+      <img src="docs/assets/demo-android-screening.png" alt="Màn hình VNSpamShield Android Material 3 chặn 4.100.000 số" width="200"><br>
+      <sub><strong>Android (Material 3)</strong><br>Chặn 4.100.000 số 100% Offline</sub>
     </td>
-    <td align="center" width="33%">
-      <img src="docs/assets/demo-2-check.png" alt="Tab Kiểm tra số tức thì và Ngoại lệ" width="240"><br>
-      <sub><strong>2. Thử số &amp; Ngoại lệ</strong><br>Dán số để kiểm tra hoặc bảo vệ số quan trọng</sub>
+    <td align="center" width="25%">
+      <img src="docs/assets/demo-1-rules.png" alt="Tab Đầu số chặn quản lý 4.100.000 số" width="200"><br>
+      <sub><strong>iPhone: Quản lý đầu số</strong><br>Bật tắt từng đầu số và đồng bộ</sub>
     </td>
-    <td align="center" width="33%">
-      <img src="docs/assets/demo-3-ios-settings.png" alt="Màn hình Cài đặt Chặn cuộc gọi và ID bật 9 kênh" width="240"><br>
-      <sub><strong>3. Bật đủ 9 kênh CallKit</strong><br>Mỗi kênh 460.000 số chạy mượt trên iOS 27</sub>
+    <td align="center" width="25%">
+      <img src="docs/assets/demo-2-check.png" alt="Tab Kiểm tra số tức thì và Ngoại lệ" width="200"><br>
+      <sub><strong>iPhone: Thử số &amp; Ngoại lệ</strong><br>Kiểm tra hoặc bảo vệ số quan trọng</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/assets/demo-3-ios-settings.png" alt="Màn hình Cài đặt Chặn cuộc gọi và ID bật 9 kênh" width="200"><br>
+      <sub><strong>iPhone: Bật 9 kênh CallKit</strong><br>Mỗi kênh 460.000 số mượt iOS 27</sub>
     </td>
   </tr>
 </table>
@@ -108,9 +123,10 @@ Kho đã tích hợp sẵn **zsign cloud signing** trong GitHub Actions:
 <details>
 <summary>🛠️ Dành cho lập trình viên: Cấu trúc mã nguồn & kiểm thử</summary>
 
-- Cấu hình mặc định: `Config/default_rules.json` · Mô tả project: `project.yml`
+- Cấu hình mặc định: `Config/default_rules.json` · Mô tả iOS: `project.yml` · Android app: `android/`
 - Kiểm tra toàn vẹn Swift/Plist/JSON: `python scripts/verify_project.py`
 - Kiểm tra phân mảnh CallKit 9 kênh / 6 kênh: `python scripts/benchmark_sharding.py`
+- Đồng bộ asset & kiểm thử Android: `python scripts/sync_android_assets.py` & `cd android && ./gradlew testDebugUnitTest lintRelease assembleRelease`
 - Tạo lại ảnh demo & nguồn Web Store: `python scripts/generate_demo_screenshots.py` & `python scripts/generate_web_store.py`
 
 </details>

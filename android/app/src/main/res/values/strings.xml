@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="UnusedResources">
+    <string name="app_name">VNSpamShield</string>
+    <string name="app_tagline">Chặn cuộc gọi rác Việt Nam · 100% Offline</string>
+    <string name="screening_service_label">Sàng lọc cuộc gọi rác VNSpamShield</string>
+    <string name="notification_channel_blocked_id">vnspam_blocked</string>
+    <string name="notification_channel_blocked_name">Cuộc gọi rác đã chặn</string>
+    <string name="notification_channel_blocked_desc">Thông báo im lặng khi VNSpamShield tự động chặn cuộc gọi từ đầu số rác</string>
+    <string name="tab_rules">Đầu số chặn</string>
+    <string name="tab_check_whitelist">Kiểm tra &amp; Ngoại lệ</string>
+    <string name="tab_settings">Cài đặt</string>
+    <string name="role_cta_enable">Bật quyền Chặn cuộc gọi rác trên Android</string>
+    <string name="privacy_offline_badge">100% Offline · Không xin quyền Internet · 0 byte dữ liệu rời máy</string>
+</resources>

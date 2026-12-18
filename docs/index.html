@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>VNSpamShield | Chặn cuộc gọi rác trực tiếp trên iPhone</title>
-  <meta name="description" content="Cài đặt VNSpamShield trực tiếp trên iPhone qua Safari OTA, SideStore, AltStore hoặc Feather. Chặn 4.100.000 số spam mặc định hoàn toàn ngoại tuyến.">
+  <title>VNSpamShield | Chặn cuộc gọi rác iPhone và Android</title>
+  <meta name="description" content="Cài đặt VNSpamShield trực tiếp trên iPhone (Safari OTA, SideStore) và Android (.apk). Chặn 4.100.000 số spam mặc định hoàn toàn ngoại tuyến.">
   <link rel="apple-touch-icon" href="./assets/app-icon-180.png">
   <link rel="icon" type="image/png" href="./assets/app-icon-512.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -40,18 +40,18 @@
     <section class="hero">
       <div class="container hero__grid">
         <div class="hero__copy">
-          <h1>Chặn cuộc gọi rác trên iPhone</h1>
-          <p class="lead">Chặn 4,1 triệu số spam, cài thẳng qua Safari hoặc SideStore.</p>
+          <h1>Chặn cuộc gọi rác iPhone &amp; Android</h1>
+          <p class="lead">Chặn 4,1 triệu số spam trên iPhone và Android.</p>
           <div class="hero__actions">
             <a class="btn btn--primary" id="hero-primary-btn" data-method="ota" data-tool="Safari OTA" href="#cai-dat">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
               <span>Cài ngay trên iPhone</span>
             </a>
-            <a class="btn" href="https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-Unsigned.ipa">
-              <span>Tải .ipa 9 Kênh</span>
+            <a class="btn" id="hero-android-btn" href="./install.html?method=android">
+              <span>Tải APK Android</span>
             </a>
           </div>
-          <p class="hero__status" id="live-ota-badge" role="status">Sẵn sàng cho iOS 16 đến 27.</p>
+          <p class="hero__status" id="live-ota-badge" role="status">Sẵn sàng cho iOS 16 đến 27 và Android 10+.</p>
         </div>
 
         <div class="hero__media">
@@ -89,8 +89,8 @@
     <section class="sec-band" id="cai-dat">
       <div class="container">
         <div class="head-block">
-          <h2>Cài trực tiếp trên iPhone</h2>
-          <p class="lead">Chọn trình duyệt Safari, TrollStore hoặc công cụ ký có sẵn.</p>
+          <h2>Cài trực tiếp trên điện thoại</h2>
+          <p class="lead">Tải APK Android 1 chạm hoặc chọn Safari, TrollStore, SideStore cho iPhone.</p>
         </div>
 
         <div class="webview-alert" id="store-webview-alert" role="alert" hidden>
@@ -100,15 +100,16 @@
         <div class="install-grid">
           <article class="entry-notebook" id="panel-ota">
             <div class="entry-notebook__head">
-              <h3 class="entry-notebook__title">Safari trực tiếp</h3>
+              <h3 class="entry-notebook__title">Android &amp; Safari</h3>
               <span class="entry-notebook__tag" id="ota-state-chip">Không cần PC</span>
             </div>
             <div class="entry-notebook__body">
-              <p id="ota-description">Dùng OTA, TestFlight hoặc ký web trên Safari.</p>
+              <p id="ota-description">Cài APK Android 1 chạm hoặc dùng Safari OTA, TestFlight trên iPhone.</p>
               <div class="entry-actions" id="ota-live-actions">
+                <a class="btn" id="live-android-btn" data-method="android" href="./install.html?method=android">Android APK (1 chạm)</a>
                 <a class="btn" id="live-itms-btn" data-method="ota" data-tool="Safari OTA" href="./install.html?method=ota">Mở Safari OTA / Web Signer</a>
                 <a class="btn" id="live-tf-btn" href="https://testflight.apple.com/" hidden>Mở TestFlight</a>
-                <a class="btn" href="https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-Unsigned.ipa">Tải .ipa về Tệp iPhone</a>
+                <a class="btn" href="https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-Unsigned.ipa">Tải .ipa 9 Kênh</a>
               </div>
             </div>
           </article>
@@ -255,16 +256,16 @@
     <section class="sec-close" id="qr-tai">
       <div class="container qr-split">
         <div class="qr-split__copy">
-          <h2>Quét mã để mở trên iPhone</h2>
-          <p class="lead">Đưa Camera iPhone vào mã để mở trang cài đặt Safari.</p>
+          <h2>Quét mã để mở trên điện thoại</h2>
+          <p class="lead">Đưa Camera iPhone hoặc Android vào mã để mở trang cài đặt.</p>
           <div class="hero__actions">
             <a class="btn" href="https://github.com/lukhachyaros/AntiSpam/blob/main/HUONG_DAN_CAI_DAT.md">Hướng dẫn PC</a>
             <a class="btn" href="https://github.com/lukhachyaros/AntiSpam/releases/latest">Bản Releases</a>
           </div>
         </div>
         <figure class="qr-box">
-          <img src="./assets/qr-install.png" width="200" height="200" alt="Mã QR dẫn tới trang cài đặt VNSpamShield trên iPhone" loading="lazy">
-          <figcaption class="caption">Quét bằng Camera iPhone.</figcaption>
+          <img src="./assets/qr-install.png" width="200" height="200" alt="Mã QR dẫn tới trang cài đặt VNSpamShield" loading="lazy">
+          <figcaption class="caption">Quét bằng Camera điện thoại.</figcaption>
         </figure>
       </div>
     </section>
@@ -274,7 +275,7 @@
     <div class="container site-footer__inner">
       <div>
         <strong>VNSpamShield</strong>
-        <p class="site-footer__meta">Chặn cuộc gọi rác ngoại tuyến cho iOS 16 đến 27.</p>
+        <p class="site-footer__meta">Chặn cuộc gọi rác ngoại tuyến cho iOS 16 đến 27 và Android 10+.</p>
       </div>
       <ul class="site-footer__links">
         <li><a href="https://github.com/lukhachyaros/AntiSpam">Mã nguồn</a></li>
@@ -291,13 +292,13 @@
         <h3 id="pc-dialog-title">Mở trên iPhone</h3>
         <button type="button" class="btn" id="pc-dialog-close">Đóng</button>
       </div>
-      <p id="pc-dialog-desc">Nút này dùng giao thức riêng của iPhone nên trình duyệt PC không mở trực tiếp. Quét mã QR bên dưới bằng Camera iPhone hoặc tải file .ipa về máy tính.</p>
+      <p id="pc-dialog-desc">Liên kết này mở trực tiếp trên Safari iPhone. Quét mã QR bên dưới hoặc tải file .ipa về máy tính.</p>
       <div class="pc-dialog__grid">
         <img class="pc-dialog__qr" src="./assets/qr-install.png" width="148" height="148" alt="Mã QR mở trang cài đặt trên iPhone" loading="lazy">
         <div class="pc-dialog__actions">
-          <a class="btn btn--primary" id="pc-dialog-ipa" href="https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-Unsigned.ipa">Tải .ipa 9 Kênh về PC</a>
-          <button type="button" class="btn" id="pc-dialog-copy-link">Sao chép link gửi sang iPhone</button>
-          <button type="button" class="btn" id="pc-dialog-copy-source">Sao chép URL source.json</button>
+          <a class="btn btn--primary" id="pc-dialog-ipa" href="https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-Unsigned.ipa">Tải .ipa 9 Kênh</a>
+          <button type="button" class="btn" id="pc-dialog-copy-link">Sao chép link cài đặt</button>
+          <button type="button" class="btn" id="pc-dialog-copy-source">Sao chép source.json</button>
         </div>
       </div>
       <p class="helper-slot" id="pc-dialog-status" role="status"></p>
@@ -310,6 +311,7 @@
       const INSTALL_BASE = "https://antispam.lukhachyaros.workers.dev/install.html?method=";
       const REMOTE_OTA_STATUS_URL = "https://raw.githubusercontent.com/lukhachyaros/AntiSpam/gh-pages/ota-status.json";
       const ua = navigator.userAgent || "";
+      const isAndroid = /Android/i.test(ua);
       function isAppleMobile() {
         return (/iPhone|iPad|iPod/i.test(ua)) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
       }
@@ -321,8 +323,40 @@
         { prefix: "02499", note: "Đầu số spam cố định Hà Nội", channel: "Kênh 7 đến 9" }
       ];
 
-      if (/(Zalo|FBAV|FBAN|Messenger|Line\/|Telegram)/i.test(navigator.userAgent || "")) {
-        document.getElementById("store-webview-alert").hidden = false;
+      if (/(Zalo|FBAV|FBAN|Messenger|Line\/|Telegram)/i.test(ua)) {
+        const alertEl = document.getElementById("store-webview-alert");
+        if (isAndroid) {
+          alertEl.textContent = "Bạn đang mở trong Zalo hoặc Messenger. Hãy chọn Mở bằng trình duyệt Chrome ở góc màn hình để tải APK.";
+        }
+        alertEl.hidden = false;
+      }
+
+      const heroBtn = document.getElementById("hero-primary-btn");
+      const heroLabel = heroBtn.querySelector("span");
+      const heroAndroidBtn = document.getElementById("hero-android-btn");
+      const heroAndroidLabel = heroAndroidBtn ? heroAndroidBtn.querySelector("span") : null;
+      const liveBadge = document.getElementById("live-ota-badge");
+      const androidInstallBtn = document.getElementById("live-android-btn");
+
+      if (isAndroid) {
+        heroBtn.removeAttribute("data-method");
+        heroBtn.removeAttribute("data-tool");
+        heroBtn.href = "./install.html?method=android";
+        heroLabel.textContent = "Tải trực tiếp APK Android";
+        liveBadge.textContent = "Chặn tự động 4,1 triệu số rác 100% offline trên Android 10+.";
+        if (heroAndroidBtn && heroAndroidLabel) {
+          heroAndroidBtn.href = "https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-Unsigned.ipa";
+          heroAndroidLabel.textContent = "Tải .ipa iPhone";
+        }
+        const heroImg = document.querySelector('[data-slot="hero"] img');
+        const heroCap = document.querySelector(".hero__media .caption");
+        if (heroImg) {
+          heroImg.src = "./assets/demo-android-screening.png";
+          heroImg.alt = "Màn hình VNSpamShield Android đang bật chặn 4.100.000 số";
+        }
+        if (heroCap) {
+          heroCap.textContent = "Chặn cuộc gọi rác tự động trên Android.";
+        }
       }
 
       /* Live quick-check phone lookup in nav */
@@ -357,22 +391,37 @@
       let liveSignedVersion = "1.0.0";
       function applyLiveOtaStatus(status) {
         if (!status || typeof status !== "object") return false;
-        const heroBtn = document.getElementById("hero-primary-btn");
-        const heroLabel = heroBtn.querySelector("span");
-        const liveBadge = document.getElementById("live-ota-badge");
         const otaChip = document.getElementById("ota-state-chip");
         const itmsBtn = document.getElementById("live-itms-btn");
         const tfBtn = document.getElementById("live-tf-btn");
         if (status.signedBundleId) liveSignedBundleId = status.signedBundleId;
         if (status.version) liveSignedVersion = status.version;
 
+        if (status.androidAvailable) {
+          if (androidInstallBtn) {
+            androidInstallBtn.href = "./VNSpamShield-Android.apk";
+          }
+          if (!isAndroid && heroAndroidBtn) {
+            heroAndroidBtn.href = "./VNSpamShield-Android.apk";
+          }
+          if (isAndroid) {
+            heroBtn.href = status.androidApkUrl || "./install.html?method=android";
+            heroLabel.textContent = "Tải trực tiếp APK Android";
+            if (typeof status.androidApkSize === "number" && status.androidApkSize > 0) {
+              liveBadge.textContent = "Bản APK Android (" + (status.androidApkSize / (1024 * 1024)).toFixed(1) + " MB) đã sẵn sàng cài 1 chạm.";
+            }
+          }
+        }
+
         if (status.signedOtaAvailable && status.itmsServicesUrl) {
           itmsBtn.href = status.itmsServicesUrl;
           itmsBtn.textContent = "Cài trực tiếp qua Safari OTA";
           otaChip.textContent = "OTA Safari đã sẵn sàng";
-          heroBtn.href = status.itmsServicesUrl;
-          heroLabel.textContent = "Cài trực tiếp bằng Safari";
-          liveBadge.textContent = "Chế độ cài OTA không cần máy tính đang hoạt động.";
+          if (!isAndroid) {
+            heroBtn.href = status.itmsServicesUrl;
+            heroLabel.textContent = "Cài trực tiếp bằng Safari";
+            liveBadge.textContent = "Chế độ cài OTA không cần máy tính đang hoạt động.";
+          }
           if (status.signedIpaUrl) {
             document.getElementById("pc-dialog-ipa").href = status.signedIpaUrl;
           }
@@ -380,7 +429,7 @@
         if (status.testflightAvailable && status.testflightUrl) {
           tfBtn.href = status.testflightUrl;
           tfBtn.hidden = false;
-          if (!status.signedOtaAvailable) {
+          if (!isAndroid && !status.signedOtaAvailable) {
             heroBtn.href = status.testflightUrl;
             heroLabel.textContent = "Mở qua TestFlight";
             liveBadge.textContent = "Bản TestFlight công khai đang mở cho người dùng.";

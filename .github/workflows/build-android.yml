@@ -1,0 +1,183 @@
+name: Build VNSpamShield Android APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - "android/**"
+      - "Config/**"
+      - "scripts/sync_android_assets.py"
+      - ".github/workflows/build-android.yml"
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build, Test & Package VNSpamShield (Android APK)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: |
+            platform-tools
+            platforms;android-35
+            build-tools;35.0.0
+
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: Sync & verify Android assets from Config
+        run: |
+          if ! python3 -c "import PIL" >/dev/null 2>&1; then
+            python3 -m pip install --break-system-packages -q pillow || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil)
+          fi
+          python3 scripts/sync_android_assets.py
+          python3 scripts/sync_android_assets.py --check
+          cmp -s Config/default_rules.json android/app/src/main/assets/default_rules.json
+          cmp -s Config/vn_spam_presets.json android/app/src/main/assets/vn_spam_presets.json
+          echo "Verified Config/ -> android/app/src/main/assets/ JSON assets and icons are 100% in sync."
+
+      - name: Prepare Android release signing keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
+          KS_PASS="${ANDROID_KEYSTORE_PASSWORD:-vnspamshield2026}"
+          KEY_ALIAS="${ANDROID_KEY_ALIAS:-vnspamshield}"
+          KEY_PASS="${ANDROID_KEY_PASSWORD:-vnspamshield2026}"
+
+          rm -f "$KEYSTORE_PATH"
+          if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+            echo "Loaded release keystore from ANDROID_KEYSTORE_BASE64 secret."
+          else
+            keytool -genkeypair -noprompt \
+              -keystore "$KEYSTORE_PATH" \
+              -storepass "$KS_PASS" \
+              -alias "$KEY_ALIAS" \
+              -keypass "$KEY_PASS" \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=VNSpamShield, OU=Community, O=VNSpamShield, L=Hanoi, ST=Hanoi, C=VN"
+            echo "Generated ephemeral CI release keystore at $KEYSTORE_PATH."
+          fi
+
+          chmod 600 "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+
+          {
+            echo "VNSPAM_KEYSTORE_PATH=$KEYSTORE_PATH"
+            echo "VNSPAM_KEYSTORE_PASSWORD=$KS_PASS"
+            echo "VNSPAM_KEY_ALIAS=$KEY_ALIAS"
+            echo "VNSPAM_KEY_PASSWORD=$KEY_PASS"
+          } >> "$GITHUB_ENV"
+
+      - name: Run unit tests, Lint, and assemble signed Release APK
+        working-directory: android
+        env:
+          VNSPAM_GRADLE_BUILD_ROOT: ${{ runner.temp }}/android-build
+          VNSPAM_REQUIRE_RELEASE_SIGNING: "true"
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --project-cache-dir "$RUNNER_TEMP/gradle-cache" \
+            testDebugUnitTest lintRelease assembleRelease
+
+      - name: Verify signed APK & permissions (Zero INTERNET)
+        env:
+          VNSPAM_GRADLE_BUILD_ROOT: ${{ runner.temp }}/android-build
+        run: |
+          APK_PATH="$VNSPAM_GRADLE_BUILD_ROOT/app/outputs/apk/release/app-release.apk"
+          if [ ! -f "$APK_PATH" ]; then
+            APK_PATH=$(find "$VNSPAM_GRADLE_BUILD_ROOT" -type f -name '*-release.apk' | head -n 1 || true)
+          fi
+          test -f "$APK_PATH" || { echo "Release APK not found under $VNSPAM_GRADLE_BUILD_ROOT"; exit 1; }
+
+          BUILD_TOOLS_DIR="$ANDROID_HOME/build-tools/35.0.0"
+          if [ ! -x "$BUILD_TOOLS_DIR/apksigner" ]; then
+            BUILD_TOOLS_DIR=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
+          fi
+          test -x "$BUILD_TOOLS_DIR/apksigner" || { echo "apksigner not found in $ANDROID_HOME/build-tools"; exit 1; }
+          test -x "$BUILD_TOOLS_DIR/aapt2" || { echo "aapt2 not found in $ANDROID_HOME/build-tools"; exit 1; }
+
+          "$BUILD_TOOLS_DIR/apksigner" verify --verbose --print-certs "$APK_PATH"
+
+          PERMS=$("$BUILD_TOOLS_DIR/aapt2" dump permissions "$APK_PATH")
+          echo "=== APK Permissions ==="
+          echo "$PERMS"
+          for FORBIDDEN in android.permission.INTERNET android.permission.READ_CONTACTS android.permission.READ_CALL_LOG; do
+            if printf '%s\n' "$PERMS" | grep -q "$FORBIDDEN"; then
+              echo "ERROR: Forbidden permission detected in release APK: $FORBIDDEN" >&2
+              exit 1
+            fi
+          done
+
+          cp "$APK_PATH" "$GITHUB_WORKSPACE/VNSpamShield-Android.apk"
+          ls -lh "$GITHUB_WORKSPACE/VNSpamShield-Android.apk"
+
+      - name: Upload VNSpamShield-Android.apk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VNSpamShield-Android
+          path: VNSpamShield-Android.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Attach VNSpamShield-Android.apk to GitHub Release (latest-ipa)
+        if: ${{ github.event_name != 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="latest-ipa"
+          TITLE="VNSpamShield Latest Releases (Build #${GITHUB_RUN_NUMBER})"
+          NOTES="Bản build tự động từ commit ${GITHUB_SHA}. Android: tải VNSpamShield-Android.apk (1 chạm). iPhone: dùng VNSpamShield-Unsigned.ipa (9 kênh x 460k tối ưu iOS 27) hoặc VNSpamShield-6Kenh-Unsigned.ipa."
+
+          for attempt in 1 2 3 4 5; do
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              if gh release upload "$TAG" VNSpamShield-Android.apk --clobber; then
+                echo "Uploaded VNSpamShield-Android.apk to existing release $TAG (attempt $attempt)."
+                exit 0
+              fi
+            else
+              if gh release create "$TAG" VNSpamShield-Android.apk \
+                --target "$GITHUB_SHA" \
+                --title "$TITLE" \
+                --notes "$NOTES" \
+                --latest; then
+                echo "Created release $TAG with VNSpamShield-Android.apk (attempt $attempt)."
+                exit 0
+              fi
+            fi
+
+            echo "Release upload attempt $attempt hit transient error/race; retrying in $((attempt * 5))s..."
+            sleep $((attempt * 5))
+          done
+
+          echo "Failed to attach VNSpamShield-Android.apk to release $TAG after 5 attempts." >&2
+          exit 1

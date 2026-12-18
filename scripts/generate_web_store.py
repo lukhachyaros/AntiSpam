@@ -30,10 +30,14 @@ RELEASE_BASE = f"https://github.com/{REPO_OWNER}/{REPO_NAME}/releases/latest/dow
 IPA9_NAME = "VNSpamShield-Unsigned.ipa"
 IPA6_NAME = "VNSpamShield-6Kenh-Unsigned.ipa"
 SIGNED_IPA_NAME = "VNSpamShield-Signed.ipa"
+ANDROID_APK_NAME = "VNSpamShield-Android.apk"
 
 IPA9_URL = f"{RELEASE_BASE}/{IPA9_NAME}"
 IPA6_URL = f"{RELEASE_BASE}/{IPA6_NAME}"
 SIGNED_IPA_DIRECT_URL = f"{RAW_PAGES_BASE}/{SIGNED_IPA_NAME}"
+ANDROID_DIRECT_APK_URL = f"{STORE_BASE}/{ANDROID_APK_NAME}"
+ANDROID_RELEASE_APK_URL = f"{RELEASE_BASE}/{ANDROID_APK_NAME}"
+ANDROID_PAGE_URL = f"{STORE_BASE}/install.html?method=android"
 MANIFEST_URL = f"{STORE_BASE}/manifest.xml"
 SOURCE_URL = f"{STORE_BASE}/source.json"
 ICON_512_URL = f"{STORE_BASE}/assets/app-icon-512.png"
@@ -308,6 +312,7 @@ def main() -> int:
     parser.add_argument("--ipa9", type=Path, default=ROOT_DIR / "releases" / IPA9_NAME)
     parser.add_argument("--ipa6", type=Path, default=ROOT_DIR / "releases" / IPA6_NAME)
     parser.add_argument("--signed-ipa", type=Path, default=ROOT_DIR / "releases" / SIGNED_IPA_NAME)
+    parser.add_argument("--apk", type=Path, default=ROOT_DIR / "releases" / ANDROID_APK_NAME)
     parser.add_argument("--testflight-url", type=str, default=os.environ.get("TESTFLIGHT_PUBLIC_URL", ""))
     parser.add_argument("--version", type=str, default="")
     parser.add_argument("--build", type=str, default="")
@@ -327,10 +332,11 @@ def main() -> int:
     ipa9_size, ipa9_sha = file_metrics(args.ipa9)
     ipa6_size, ipa6_sha = file_metrics(args.ipa6)
     signed_size, signed_sha = file_metrics(args.signed_ipa)
+    apk_size, apk_sha = file_metrics(args.apk)
     signed_bid, signed_ver, _ = inspect_ipa_plist(args.signed_ipa)
 
     existing_status_path = out_dir / "ota-status.json"
-    if (ipa9_size is None or ipa6_size is None) and existing_status_path.is_file():
+    if (ipa9_size is None or ipa6_size is None or apk_size is None) and existing_status_path.is_file():
         try:
             prev_status = json.loads(existing_status_path.read_text(encoding="utf-8"))
             if isinstance(prev_status, dict):
@@ -340,6 +346,9 @@ def main() -> int:
                 if ipa6_size is None:
                     ipa6_size = prev_status.get("unsigned6Size")
                     ipa6_sha = prev_status.get("unsigned6Sha256")
+                if apk_size is None:
+                    apk_size = prev_status.get("androidApkSize")
+                    apk_sha = prev_status.get("androidApkSha256")
         except Exception:
             pass
 
@@ -347,6 +356,7 @@ def main() -> int:
     tf_url = args.testflight_url.strip()
     tf_available = tf_url.startswith("https://testflight.apple.com/")
     signed_available = signed_size is not None
+    android_available = apk_size is not None
 
     manifest_bundle_id = signed_bid or bundle_id
     manifest_version = signed_ver or version
@@ -388,6 +398,12 @@ def main() -> int:
         "unsigned6Url": IPA6_URL,
         "unsigned6Size": ipa6_size,
         "unsigned6Sha256": ipa6_sha,
+        "androidAvailable": android_available,
+        "androidApkUrl": ANDROID_DIRECT_APK_URL,
+        "androidReleaseApkUrl": ANDROID_RELEASE_APK_URL,
+        "androidApkSize": apk_size,
+        "androidApkSha256": apk_sha,
+        "androidPageUrl": ANDROID_PAGE_URL,
         "sourceJsonUrl": SOURCE_URL,
         "storeUrl": f"{STORE_BASE}/",
         "version": version,
@@ -400,7 +416,7 @@ def main() -> int:
     print(
         f"Generated web store feeds in {out_dir}: "
         f"version={version} ({build}), ipa9={ipa9_size}, ipa6={ipa6_size}, "
-        f"signedOta={signed_available}, testflight={tf_available}"
+        f"apk={apk_size}, signedOta={signed_available}, testflight={tf_available}"
     )
     return 0
 

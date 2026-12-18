@@ -79,6 +79,7 @@
       const REMOTE_OTA_STATUS_URL = "https://raw.githubusercontent.com/lukhachyaros/AntiSpam/gh-pages/ota-status.json";
       const IPA9_URL = "https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-Unsigned.ipa";
       const IPA6_URL = "https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-6Kenh-Unsigned.ipa";
+      const APK_FALLBACK_URL = "https://github.com/lukhachyaros/AntiSpam/releases/latest/download/VNSpamShield-Android.apk";
       const encSource = encodeURIComponent(SOURCE_URL);
       const encIpa9 = encodeURIComponent(IPA9_URL);
       const encIpa6 = encodeURIComponent(IPA6_URL);
@@ -181,6 +182,15 @@
           secHref: IPA6_URL,
           secLabel: "Tải bản dự phòng 6 Kênh",
           autoLaunch: false
+        },
+        "android": {
+          title: "Tải trực tiếp VNSpamShield cho Android (.apk)",
+          sub: "Cài đặt 1 chạm cho Android 10+. Chặn 4.100.000 số rác tự động 100% Offline, không xin quyền Internet.",
+          href: APK_FALLBACK_URL,
+          cta: "Tải ngay VNSpamShield (.apk)",
+          secHref: "./index.html#cai-dat",
+          secLabel: "Xem toàn bộ cửa hàng cài đặt",
+          autoLaunch: false
         }
       };
 
@@ -263,7 +273,55 @@
         return false;
       }
 
-      if (method === "ota" || method === "testflight") {
+      function applyAndroidView(status) {
+        const hasDirectApk = Boolean(status && status.androidAvailable && status.androidApkUrl);
+        const releaseApk = (status && status.androidReleaseApkUrl) ? status.androidReleaseApkUrl : APK_FALLBACK_URL;
+        const primaryUrl = hasDirectApk ? status.androidApkUrl : releaseApk;
+        const sizeMb = (status && typeof status.androidApkSize === "number" && status.androidApkSize > 0)
+          ? " (~" + (status.androidApkSize / (1024 * 1024)).toFixed(1) + " MB)"
+          : "";
+
+        document.title = "Tải trực tiếp VNSpamShield cho Android (.apk)";
+        if (/(Zalo|FBAV|FBAN|Messenger|Line\/|Telegram)/i.test(ua)) {
+          const warnEl = document.getElementById("webview-warning");
+          warnEl.innerHTML =
+            "<strong>Cảnh báo trình duyệt trong ứng dụng:</strong> Bạn đang mở liên kết từ Zalo, Messenger hoặc ứng dụng khác. Hãy nhấn biểu tượng ba chấm ở góc màn hình chọn <strong>Mở bằng trình duyệt (Chrome)</strong> để tải và cài file <code>.apk</code>.";
+        }
+        applyPreset({
+          title: "Tải trực tiếp VNSpamShield cho Android (.apk)",
+          sub: "Cài đặt 1 chạm cho Android 10+" + sizeMb + ". Chặn 4.100.000 số rác tự động 100% Offline, không xin quyền Internet.",
+          href: primaryUrl,
+          cta: "Tải ngay VNSpamShield (.apk)",
+          secHref: hasDirectApk ? releaseApk : "./index.html#cai-dat",
+          secLabel: hasDirectApk ? "Link dự phòng (GitHub Release)" : "Xem toàn bộ cửa hàng cài đặt",
+          autoLaunch: false
+        });
+        document.getElementById("steps-list").innerHTML =
+          "<li>Mở file <code>.apk</code> vừa tải → cho phép <strong>Cài từ nguồn trình duyệt</strong> nếu hệ thống hỏi.</li>" +
+          "<li>Mở app <strong>VNSpamShield</strong> → bấm <strong>Cấp quyền Chặn cuộc gọi rác</strong>.</li>" +
+          "<li>Bật xong chặn <strong>4,1 triệu số</strong> tự động <strong>100% Offline</strong> (không xin quyền Internet).</li>";
+      }
+
+      if (method === "android") {
+        applyAndroidView(null);
+        fetch("./ota-status.json", { cache: "no-store" })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (status) {
+            if (status && status.androidAvailable && status.androidApkUrl) {
+              applyAndroidView(status);
+              return;
+            }
+            return fetch(REMOTE_OTA_STATUS_URL, { cache: "no-store" })
+              .then(function (r) { return r.ok ? r.json() : null; })
+              .then(function (remoteStatus) {
+                if (remoteStatus) {
+                  applyAndroidView(remoteStatus);
+                }
+              })
+              .catch(function () {});
+          })
+          .catch(function () {});
+      } else if (method === "ota" || method === "testflight") {
         fetch("./ota-status.json", { cache: "no-store" })
           .then(function (r) { return r.json(); })
           .then(function (status) {

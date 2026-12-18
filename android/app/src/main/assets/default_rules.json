@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "revision": 3,
+  "updatedAt": "2026-12-17T01:00:00Z",
+  "maxEntriesPerShard": 460000,
+  "rules": [
+    {
+      "id": "A1B2C3D4-1111-4A11-8B11-000000002489",
+      "rawInput": "02489",
+      "note": "Đầu số spam cố định Hà Nội (02489)",
+      "isEnabled": true,
+      "createdAt": "2026-12-17T00:00:00Z"
+    },
+    {
+      "id": "A1B2C3D4-2222-4A22-8B22-000000002889",
+      "rawInput": "02889",
+      "note": "Đầu số spam cố định TP.HCM (02889)",
+      "isEnabled": true,
+      "createdAt": "2026-12-17T00:00:00Z"
+    },
+    {
+      "id": "A1B2C3D4-3333-4A33-8B33-000000025889",
+      "rawInput": "025889",
+      "note": "Đầu số spam cố định Khánh Hòa (025889)",
+      "isEnabled": true,
+      "createdAt": "2026-12-17T00:00:00Z"
+    },
+    {
+      "id": "A1B2C3D4-4444-4A44-8B44-000000002883",
+      "rawInput": "02883",
+      "note": "Đầu số spam cố định TP.HCM (02883)",
+      "isEnabled": true,
+      "createdAt": "2026-12-17T00:00:00Z"
+    },
+    {
+      "id": "A1B2C3D4-5555-4A55-8B55-000000002499",
+      "rawInput": "02499",
+      "note": "Đầu số spam cố định Hà Nội (02499)",
+      "isEnabled": true,
+      "createdAt": "2026-12-17T00:00:00Z"
+    }
+  ],
+  "whitelist": []
+}

@@ -11,3 +11,10 @@ __pycache__/
 *.pyc
 .hallmark/
 .wrangler/
+.gradle/
+android/.gradle/
+android/.kotlin/
+android/local.properties
+*.apk
+*.jks
+*.keystore
